@@ -3,7 +3,6 @@ import { MonoCredit, MonoPassage, MonoSection } from "ferramenta-family/monograf
 
 import { AuditSpecimen } from "./audit-specimen";
 import { IcuSpecimen, StorageSpecimen, UpdateSpecimen } from "./catalog-specimens";
-import { registryNote } from "./home-data";
 
 /* The homepage's reading chapters: what a catalog is, its formats, ICU checks, the audit. */
 
@@ -53,20 +52,23 @@ export function Explainer() {
 }
 
 export function Catalogs() {
-  const note = registryNote("One translation, one line");
   return (
     <MonoSection
       id="catalogs"
       title="Translator-friendly files. Git-friendly lines."
       standfirst="Keep PO where translation tools expect it. Choose FCL where machines write the catalog and Git has to merge it."
     >
-      <MonoPassage note={{ term: "FCL", children: note.body }}>
+      <MonoPassage
+        note={{
+          term: "FCL",
+          children: "Ferrocat Catalog Lines stores ICU messages in a fixed order for Git review.",
+        }}
+      >
         <p>
-          A PO entry spans several lines: comments, a context, the source, the translation. When two
-          branches both touch a catalog, Git compares those lines, and edits that have nothing to do
-          with each other can still meet in one conflict. Ferrocat Catalog Lines, FCL for short,
-          writes each message on exactly one line and sorts the lines in a fixed order. Unrelated
-          edits land on different lines, and an entry can never be torn apart by a merge.
+          A PO entry spans several lines for comments, context, source text and translation. FCL
+          writes each entry on one line and keeps unchanged entries byte-identical, so translation
+          diffs stay focused. Git can still report a conflict when different branches edit
+          neighboring entry lines.
         </p>
       </MonoPassage>
       <p>

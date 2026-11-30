@@ -22,8 +22,8 @@ the line of every message below it, so regenerating a catalog rewrites reference
 lines on entries that did not otherwise change. That churn works directly against
 what the catalog layer is for: FCL exists so an entry no side edited stays
 byte-identical across all three inputs of a git 3-way merge, and PO catalogs want
-the same narrow diffs. A line number that moves on unrelated edits reintroduces
-exactly the spurious diffs and merge conflicts the line-oriented design removes.
+the same narrow diffs. A line number that moves on unrelated edits adds diff
+churn and can introduce merge conflicts even when the translation stays the same.
 
 A line number also identifies nothing the message key does not. A catalog message
 is keyed by `(msgid, msgctxt)`. The file is useful context for "where does this

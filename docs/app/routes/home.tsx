@@ -77,7 +77,7 @@ function Opening() {
               <em>1</em> line
             </>
           ),
-          label: "per message in FCL, so unrelated edits merge cleanly",
+          label: "per entry in FCL, keeping catalog diffs focused",
         },
         {
           value: `Rust ${rustVersion}+`,
@@ -107,9 +107,10 @@ function Origin() {
     <section aria-label="Origin">
       <div className="mono-axis">
         <MonoColophon>
-          {ferrocat.proof} Ferrocat continues pofile-ts, its TypeScript predecessor, which stays
-          available as an archived reference. It is one of the Ferramenta engines, made by{" "}
-          {WORKSHOP.name} in {WORKSHOP.place}.
+          Gettext taught software to speak in catalogs. Ferrocat brings that model to Git and
+          automated translation workflows, where human corrections stay visible. Ferrocat continues
+          pofile-ts, its TypeScript predecessor, which stays available as an archived reference. It
+          is one of the Ferramenta engines, made by {WORKSHOP.name} in {WORKSHOP.place}.
         </MonoColophon>
       </div>
     </section>
