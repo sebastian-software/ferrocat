@@ -16,7 +16,7 @@ Documentation, interactive examples, and benchmarks: **[ferrocat.dev](https://fe
 `ferrocat` is a Rust-native translation catalog engine. It treats localized copy as product data: parse it, update it, review it, measure it, audit it, and compile it into runtime payloads your application can ship with confidence.
 
 - **Built for build speed.** Scans bytes directly and moves messages instead of cloning them — **1218 MiB/s** borrowed PO parsing (~1.5 ms for 10,000 messages), **410 MiB/s** plain Gettext merges (~86x faster than GNU `msgmerge`), and **204 MiB/s** full ICU catalog updates.
-- **Git-safe storage.** Keep Gettext **PO** when translator tools read the file directly, or choose **FCL2** (one deterministically sorted line per message) to reduce Git merge conflicts and keep untouched entries intact across parallel branches.
+- **Focused catalog diffs.** Keep Gettext **PO** when translator tools read the file directly, or choose **FCL2** for one deterministically sorted line per message. Adjacent edits can still conflict in ordinary Git.
 - **ICU & release QA.** Parse and compare ICU MessageFormat v1 placeholders, plurals, selects, formatters, and rich-text tags — in Rust or via the standalone `ferrocat audit` CLI release gate.
 - **AI-translation aware.** Stamp machine-written values with an integrity `lock` plus optional model and confidence. When a human edits the text, the lock stops matching so review and re-translation workflows can detect the correction and decide how to handle it.
 - **Explainable runtime artifacts.** Compile locale-resolved JSON maps with stable derived keys, fallback chains, explicit `missing` lists, and optional per-message provenance.
@@ -130,7 +130,7 @@ ICU scope is MessageFormat v1; MessageFormat 2 is tracked as a future standard b
 - **AI-native metadata.** Tag any machine-written value with a top-level integrity lock plus optional model and confidence. Ship it as-is by default; when a human edits the text, the lock stops matching so review and re-translation workflows can detect the correction and decide whether to keep it.
 - **Runtime artifacts you can explain.** Compile catalogs into host-neutral payloads with stable keys, fallback behavior, missing reports, optional ICU diagnostics, and provenance rows that show where each runtime string came from.
 - **Pseudo-locale QA.** Generate ICU-aware pseudolocalized messages and runtime artifacts without damaging placeholders, plural selectors, rich-text tags, or formatter syntax.
-- **Storage that survives a merge.** Use PO when translator tooling reads the file directly, or FCL when several people and jobs touch the same locale: one canonical entry per line keeps ordinary git merges from losing untouched translations.
+- **Line-oriented storage.** Use PO when translator tooling reads the file directly, or FCL when several people and jobs touch the same locale. One canonical entry per line keeps changes focused on the edited entries.
 - **Room for host frameworks.** Palamedes can own JS/TS extraction, bindings, and framework integration while Ferrocat owns the catalog behavior that should stay consistent underneath.
 - **Measured behavior.** PR-visible regression scenarios cover parsing, serialization, merge, combine, audit, coverage/review, and runtime artifact compilation, backed by fixtures, upstream-derived conformance cases, and coverage gates.
 
@@ -142,7 +142,7 @@ Ferrocat is a new catalog layer, but it is not invented in a vacuum. It keeps th
 
 - **PO catalogs** for translator-friendly source, translation, context, comment, origin, plural, and obsolete-entry handling.
 - **ICU MessageFormat v1** for richer messages with arguments, formatting, plurals, selects, and rich-text tags.
-- **FCL catalogs** (Ferrocat Catalog Lines) for Git review, automation, and pipelines: one entry per line, deterministically sorted, and designed to preserve unrelated edits during ordinary 3-way merges.
+- **FCL catalogs** (Ferrocat Catalog Lines) for Git review, automation, and pipelines: one entry per line in deterministic order, so unchanged entries stay byte-identical across revisions.
 - **Machine-managed value metadata** for AI-assisted workflows: a top-level integrity lock that detects later by-hand edits to any machine-set value, plus optional AI provenance.
 - **Structured diagnostics** instead of ad hoc text output, so CI, editors, and host frameworks can consume the same report.
 

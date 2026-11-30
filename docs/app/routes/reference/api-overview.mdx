@@ -154,7 +154,7 @@ There is intentionally no FCL + gettext-plural mode; gettext plural behavior bel
 
 Readers accept both FCL1 and FCL2. Writers emit FCL2: context `n` means absent, and `s` followed by escaped text means present (`s` alone means empty). Values escape carriage returns as `\r`. FCL1 readers must be upgraded before consuming new output; see [upgrading](/guide/upgrading).
 
-FCL (Ferrocat Catalog Lines) is the machine-owned, git-merge-optimized storage choice. Each entry is one tab-separated line behind a single `%FCL2` header line. Newly written catalogs are always deterministically sorted by CLDR root `(id, ctxt)` order and declare `order=collated`; the reader also accepts legacy tagless files with bytewise ordering. FCL is useful when catalogs are maintained by larger teams, automation, or external systems that benefit from one entry per line: diffs stay focused, unchanged entries stay byte-identical across merge inputs for clean git 3-way merges, and hosted Git review workflows do not need custom merge-driver support to make routine catalog edits manageable.
+FCL (Ferrocat Catalog Lines) is the machine-owned, git-merge-optimized storage choice. Each entry is one tab-separated line behind a single `%FCL2` header line. Newly written catalogs are always deterministically sorted by CLDR root `(id, ctxt)` order and declare `order=collated`; the reader also accepts legacy tagless files with bytewise ordering. One entry per line and byte-identical output for unchanged entries keep diffs focused in hosted Git workflows. Ordinary Git can still report conflicts for edits to neighboring entry lines. See [Catalog Modes](/guide/catalog-modes#why-fcl-matters-for-larger-teams).
 
 ### Origin file and scope
 
@@ -1019,7 +1019,7 @@ ignores these controls.
 
 Like parsing, updates should normally choose one `CatalogMode`. PO with ICU-native semantics remains the default. FCL storage uses a single `%FCL2` header line plus one tab-separated entry per line.
 
-Choose FCL when collaboration and automation matter more than maximum PO fidelity. The one-entry-per-line shape keeps large catalog diffs readable, keeps unchanged entries byte-identical across merge inputs for clean git 3-way merges, and makes ordinary Git conflict handling more practical, including hosted review flows where custom `.gitattributes` merge drivers may not be part of the web merge path.
+Choose FCL when collaboration and automation matter more than maximum PO fidelity. One line per entry keeps catalog diffs readable and reduces unrelated churn in ordinary Git merges, including hosted reviews.
 
 Use `CatalogMode::GettextPo` for explicit PO-interop mode that writes classic gettext plurals.
 

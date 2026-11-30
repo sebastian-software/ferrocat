@@ -1,9 +1,8 @@
 # FCL — Ferrocat Catalog Lines (`.fcl`)
 
-A line-oriented, machine-owned catalog format. FCL gives git one canonical
-line per entry so ordinary 3-way merges preserve untouched translations. Entries
-are deterministically sorted. Git's three-way merge is the only supported way
-to write FCL outside the catalog API.
+A line-oriented, machine-owned catalog format. FCL stores each entry on one
+canonical line in a deterministic order to keep Git diffs focused. Git's
+three-way merge is the only supported way to write FCL outside the catalog API.
 
 FCL is **ICU-native only**. Plurals live inside the ICU message string
 (`{count, plural, …}`), not as separate slots. Gettext plural-compat catalogs
@@ -15,21 +14,48 @@ translator-facing files when external tools need gettext compatibility.
 
 ## Why a line format
 
-git's 3-way merge is purely line-textual and has no notion of an entry. PO
-entries span multiple lines with many repeated anchor lines (`msgstr ""`, blank
-separators), so diff3 mis-anchors and silently drops _unchanged_ translations
-on merge. FCL removes this by construction:
+Git's three-way text merge compares lines. A PO entry spans multiple lines
+and often shares repeated lines with other entries. In FCL, editing an
+existing translation changes its entry's single line. Stable sorting and
+deterministic serialization keep unchanged entries byte-identical and reduce
+unrelated diff churn.
 
-- **One entry == one line** → git can never split or interleave an entry.
-- **Sorted by a stable key** → independent edits touch distant lines and
-  auto-merge; only edits to the _same_ entry conflict (correctly, both sides
-  visible). An entry neither side touched is byte-identical in all three
-  versions, so ordinary 3-way merges preserve it.
-- **Deterministic writer** → unchanged entries serialize byte-identically, so a
-  regeneration never churns lines it didn't change.
+Git can report one conflict for changes to neighboring lines, even when
+the changes are to different entry IDs. With the three entries below, edits
+to `apple` and `banana` form one conflict in ordinary Git. Editing `apple` and
+`cherry` instead leaves an unchanged line between the edits and merges
+cleanly in this example.
 
 The reader works on bytes and uses memchr for field splitting and escape
 scanning. Recorded Ferrocat 3.x performance comparisons use the FCL1 encoding.
+
+### Compare neighboring and separated edits
+
+In an empty directory, create a base catalog and three variants.
+
+```sh
+{
+  printf '%%FCL2\tsource=en\tlocale=de\torder=collated\n'
+  printf '%s\tn\t%s\n' apple Apfel banana Banane cherry Kirsche
+} >base.fcl
+sed 's/Apfel$/roter Apfel/' base.fcl >ours.fcl
+sed 's/Banane$/reife Banane/' base.fcl >adjacent.fcl
+sed 's/Kirsche$/süße Kirsche/' base.fcl >separated.fcl
+```
+
+This invocation exits with status 1 and shows one conflict block covering
+`apple` and `banana`. The `cherry` entry stays intact.
+
+```sh
+git merge-file -p ours.fcl base.fcl adjacent.fcl
+```
+
+This invocation exits with status 0 and prints both edits with the
+`banana` entry intact.
+
+```sh
+git merge-file -p ours.fcl base.fcl separated.fcl
+```
 
 ## Grammar
 

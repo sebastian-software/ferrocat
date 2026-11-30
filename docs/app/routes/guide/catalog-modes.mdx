@@ -45,16 +45,18 @@ tolerant. Empty surplus slots can be normalized.
 
 ## Why FCL matters for larger teams
 
-The painful failure with PO is not a crash. It is a finished translation that quietly disappears. A PO entry spans several lines with repeated anchor lines (`msgstr ""`, blank separators), so when two branches touch the same file, git's line merge mis-anchors and can drop an entry that nobody even edited. Someone retranslates work that was already done, and no error ever fires.
+Git compares lines when it merges a catalog. PO entries span several lines
+and can share repeated blank separators or empty fields. FCL gives each entry
+one tab-separated line behind a single `%FCL2` header. New files record
+`order=collated` and use the CLDR root `(id, ctxt)` order used by
+`Intl.Collator("en-US")`. Readers also accept legacy tagless FCL in its
+original bytewise order.
 
-FCL removes that by construction. Every entry is one tab-separated line behind
-a single `%FCL2` header. New files always use the CLDR root `(id, ctxt)` order
-used by `Intl.Collator("en-US")` and record it as `order=collated` in the
-header. Independent edits land on distant lines and merge cleanly; an entry
-neither side touched stays byte-identical in all three versions, so ordinary
-git 3-way merges preserve it. No custom merge driver required, so it behaves
-the same in a hosted pull request or a web merge as it does locally. Readers
-continue to accept legacy tagless FCL in its original bytewise order.
+Editing a translation changes its own entry line. Deterministic output keeps
+unchanged entries byte-identical so diffs stay focused. Git's ordinary text
+merge can still group edits to neighboring lines into one conflict, even
+when they change different entry IDs. For a reproducible example, see the
+[FCL format specification](https://github.com/sebastian-software/ferrocat/blob/main/docs/fcl-format.md#compare-neighboring-and-separated-edits).
 
 Those compact lines can still carry useful source context. An origin can be a
 file alone (`src/App.tsx`) or a file plus the nearest stable named container:
