@@ -582,7 +582,7 @@ impl CompiledCatalogIdIndex {
         F: FnMut(CompiledKeyStrategy, &CatalogMessageKey, IcuSyntaxPolicy) -> String,
     {
         let mut ids = BTreeMap::<String, CatalogMessageKey>::new();
-        let mut seen_keys = rustc_hash::FxHashSet::<(&str, Option<&str>)>::default();
+        let mut seen_keys = std::collections::HashSet::<(&str, Option<&str>)>::new();
 
         for catalog in catalogs {
             for message in catalog.iter() {

@@ -1,9 +1,12 @@
-use std::collections::{BTreeMap, hash_map};
+use std::collections::{
+    BTreeMap,
+    hash_map::{self, RandomState},
+};
 use std::fmt;
-use std::hash::{Hash, Hasher};
+use std::hash::BuildHasher;
 use std::path::{Path, PathBuf};
 
-use rustc_hash::{FxHashMap, FxHashSet, FxHasher};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::{ParseError, PoVec, SerializeOptions, diagnostic_codes::DiagnosticCode};
 
@@ -1026,12 +1029,19 @@ enum HashSlot {
 }
 
 /// Parsed catalog with fast key-based lookup helpers.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct NormalizedParsedCatalog {
     pub(super) catalog: ParsedCatalog,
     sorted_indices: Vec<usize>,
     identity_hash_index: FxHashMap<u64, HashSlot>,
+    identity_hash_state: RandomState,
     review_fuzzy_indices: Option<FxHashSet<usize>>,
+}
+
+impl PartialEq for NormalizedParsedCatalog {
+    fn eq(&self, other: &Self) -> bool {
+        self.catalog == other.catalog && self.review_fuzzy_indices == other.review_fuzzy_indices
+    }
 }
 
 impl NormalizedParsedCatalog {
@@ -1051,12 +1061,14 @@ impl NormalizedParsedCatalog {
         catalog: ParsedCatalog,
         review_fuzzy_indices: Option<FxHashSet<usize>>,
     ) -> Result<Self, ApiError> {
+        let identity_hash_state = RandomState::new();
         let mut identity_hash_index = FxHashMap::<u64, HashSlot>::with_capacity_and_hasher(
             catalog.messages.len(),
             Default::default(),
         );
         for (index, message) in catalog.messages.iter().enumerate() {
-            let hash = message_identity_hash(&message.msgid, message.msgctxt.as_deref());
+            let hash =
+                identity_hash_state.hash_one((message.msgid.as_str(), message.msgctxt.as_deref()));
             match identity_hash_index.entry(hash) {
                 hash_map::Entry::Vacant(entry) => {
                     entry.insert(HashSlot::One(index));
@@ -1107,6 +1119,7 @@ impl NormalizedParsedCatalog {
             catalog,
             sorted_indices,
             identity_hash_index,
+            identity_hash_state,
             review_fuzzy_indices,
         })
     }
@@ -1154,7 +1167,7 @@ impl NormalizedParsedCatalog {
     pub(super) fn index_by_parts(&self, msgid: &str, msgctxt: Option<&str>) -> Option<usize> {
         match self
             .identity_hash_index
-            .get(&message_identity_hash(msgid, msgctxt))?
+            .get(&self.identity_hash_state.hash_one((msgid, msgctxt)))?
         {
             HashSlot::One(index) => {
                 let message = &self.catalog.messages[*index];
@@ -1304,13 +1317,6 @@ impl NormalizedParsedCatalog {
             message.effective_translation_owned()
         }
     }
-}
-
-fn message_identity_hash(msgid: &str, msgctxt: Option<&str>) -> u64 {
-    let mut hasher = FxHasher::default();
-    msgid.hash(&mut hasher);
-    msgctxt.hash(&mut hasher);
-    hasher.finish()
 }
 
 /// Encoding used for plural messages in PO files.

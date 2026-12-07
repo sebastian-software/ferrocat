@@ -620,6 +620,8 @@ fn parse_header(line: &str, source_locale: &str) -> Result<FclHeader, ApiError> 
             }
         }
     }
+    super::conversion::validate_locale(locale.as_deref())?;
+    super::conversion::validate_locale(declared_source.as_deref())?;
     if let Some(declared) = &declared_source
         && declared != source_locale
     {

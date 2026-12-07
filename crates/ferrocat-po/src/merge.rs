@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::collections::HashSet;
 
 use rustc_hash::FxHashMap;
 
@@ -464,6 +465,7 @@ fn finish_item<'a>(
     }
 
     if state.item.msgid.is_empty() && !is_header_state(state) {
+        state.reset(*current_nplurals);
         return Ok(());
     }
 
@@ -859,13 +861,13 @@ fn write_merged_flags_line(
     out.push_str("#, ");
 
     let mut wrote_any = false;
-    let mut seen = Vec::with_capacity(existing.len() + extracted.len());
+    let mut seen = HashSet::with_capacity(existing.len() + extracted.len());
     for flag in existing
         .iter()
         .copied()
         .chain(extracted.iter().map(AsRef::as_ref))
     {
-        if seen.contains(&flag) {
+        if !seen.insert(flag) {
             continue;
         }
         if wrote_any {
@@ -873,7 +875,6 @@ fn write_merged_flags_line(
         }
         out.push_str(flag);
         wrote_any = true;
-        seen.push(flag);
     }
     out.push('\n');
 }

@@ -606,6 +606,7 @@ fn finish_item<'a>(
     }
 
     if state.item.msgid.is_empty() && !is_header_state(state) {
+        state.reset(*current_nplurals);
         return Ok(());
     }
 

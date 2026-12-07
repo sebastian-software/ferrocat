@@ -3,15 +3,12 @@
 //! This module keeps N-way catalog overlay logic separate from update/import
 //! and export mechanics while still sharing the canonical catalog model.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
-use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 
-use rustc_hash::{FxHashMap, FxHasher};
-
+use crate::SerializeOptions;
 use crate::diagnostic_codes;
-use crate::{PoVec, SerializeOptions};
 
 use super::catalog::{
     CanonicalMessage, CanonicalTranslation, Catalog, apply_header_defaults, sort_messages,
@@ -32,7 +29,8 @@ use super::{
 struct CombineEntry {
     message: CanonicalMessage,
     definitions: usize,
-    label_indexes: PoVec<usize>,
+    first_label: usize,
+    reported_conflict: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -92,19 +90,6 @@ impl<'a> CombineConfig<'a> {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum CombineIndexSlot {
-    One(usize),
-    Many(Vec<usize>),
-}
-
-fn combine_identity_hash(msgid: &str, msgctxt: Option<&str>) -> u64 {
-    let mut hasher = FxHasher::default();
-    msgid.hash(&mut hasher);
-    msgctxt.hash(&mut hasher);
-    hasher.finish()
-}
-
 #[derive(Debug, Clone, PartialEq)]
 struct CombineState {
     diagnostics: Vec<Diagnostic>,
@@ -113,7 +98,7 @@ struct CombineState {
     file_extracted_comments: Vec<String>,
     inferred_locale: Option<String>,
     entries: Vec<CombineEntry>,
-    index: FxHashMap<u64, CombineIndexSlot>,
+    index: HashMap<CatalogMessageKey, usize>,
     stats: CatalogCombineStats,
     labels: Vec<String>,
 }
@@ -127,7 +112,7 @@ impl CombineState {
             file_extracted_comments: Vec::new(),
             inferred_locale: locale.map(str::to_owned),
             entries: Vec::new(),
-            index: FxHashMap::default(),
+            index: HashMap::new(),
             stats: CatalogCombineStats {
                 inputs: input_count,
                 ..CatalogCombineStats::default()
@@ -191,53 +176,31 @@ impl CombineState {
         label_index: usize,
         conflict_strategy: CatalogConflictStrategy,
     ) -> Result<(), ApiError> {
-        let hash = combine_identity_hash(&message.msgid, message.msgctxt.as_deref());
         let entry_index = self.entries.len();
-        let existing_index = match self.index.entry(hash) {
+        let existing_index = match self.index.entry(canonical_message_key(&message)) {
             std::collections::hash_map::Entry::Vacant(slot) => {
-                slot.insert(CombineIndexSlot::One(entry_index));
+                slot.insert(entry_index);
                 None
             }
-            std::collections::hash_map::Entry::Occupied(mut slot) => match slot.get_mut() {
-                CombineIndexSlot::One(index) => {
-                    let existing = &self.entries[*index].message;
-                    if existing.msgid == message.msgid && existing.msgctxt == message.msgctxt {
-                        Some(*index)
-                    } else {
-                        let first = *index;
-                        *slot.get_mut() = CombineIndexSlot::Many(vec![first, entry_index]);
-                        None
-                    }
-                }
-                CombineIndexSlot::Many(indices) => {
-                    if let Some(&index) = indices.iter().find(|&&index| {
-                        let existing = &self.entries[index].message;
-                        existing.msgid == message.msgid && existing.msgctxt == message.msgctxt
-                    }) {
-                        Some(index)
-                    } else {
-                        indices.push(entry_index);
-                        None
-                    }
-                }
-            },
+            std::collections::hash_map::Entry::Occupied(slot) => Some(*slot.get()),
         };
         let Some(existing_index) = existing_index else {
             self.entries.push(CombineEntry {
                 message,
                 definitions: 1,
-                label_indexes: PoVec::from([label_index]),
+                first_label: label_index,
+                reported_conflict: false,
             });
             return Ok(());
         };
 
         let entry = &mut self.entries[existing_index];
         entry.definitions += 1;
-        entry.label_indexes.push(label_index);
+        let labels = (&*self.labels[entry.first_label], &*self.labels[label_index]);
         merge_combine_message(
             entry,
             message,
-            &self.labels,
+            labels,
             conflict_strategy,
             &mut self.stats,
             &mut self.diagnostics,
@@ -695,7 +658,7 @@ fn resolve_modify_delete(
 fn merge_combine_message(
     entry: &mut CombineEntry,
     mut message: CanonicalMessage,
-    labels: &[String],
+    labels: (&str, &str),
     conflict_strategy: CatalogConflictStrategy,
     stats: &mut CatalogCombineStats,
     diagnostics: &mut Vec<Diagnostic>,
@@ -719,18 +682,20 @@ fn merge_combine_message(
             }
             CatalogConflictStrategy::UseFirst | CatalogConflictStrategy::UseLast => {
                 stats.conflicts_resolved += 1;
-                diagnostics.push(
-                    Diagnostic::new(
-                        DiagnosticSeverity::Warning,
-                        diagnostic_codes::combine::CONFLICT_RESOLVED,
-                        format!(
-                            "Resolved conflicting translations for definitions from {} using {:?}.",
-                            format_label_list(&entry.label_indexes, labels),
-                            conflict_strategy
-                        ),
-                    )
-                    .with_identity(&entry.message.msgid, entry.message.msgctxt.as_deref()),
-                );
+                if !entry.reported_conflict {
+                    let (first, incoming) = labels;
+                    diagnostics.push(
+                        Diagnostic::new(
+                            DiagnosticSeverity::Warning,
+                            diagnostic_codes::combine::CONFLICT_RESOLVED,
+                            format!(
+                                "Resolved conflicting translations for definitions from {first}, {incoming} using {conflict_strategy:?}."
+                            ),
+                        )
+                        .with_identity(&entry.message.msgid, entry.message.msgctxt.as_deref()),
+                    );
+                    entry.reported_conflict = true;
+                }
             }
         }
     }
@@ -767,19 +732,6 @@ fn merge_combine_message(
 
     merge_combine_metadata(&mut entry.message, message);
     Ok(())
-}
-
-fn format_label_list(label_indexes: &[usize], labels: &[String]) -> String {
-    let mut rendered = String::new();
-    for (offset, label_index) in label_indexes.iter().enumerate() {
-        if offset > 0 {
-            rendered.push_str(", ");
-        }
-        if let Some(label) = labels.get(*label_index) {
-            rendered.push_str(label);
-        }
-    }
-    rendered
 }
 
 fn merge_combine_metadata(target: &mut CanonicalMessage, source: CanonicalMessage) {
