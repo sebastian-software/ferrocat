@@ -1,7 +1,6 @@
 //! Catalog export helpers for PO and FCL rendering.
 
-use std::collections::BTreeMap;
-use std::ops::Range;
+use std::collections::{BTreeMap, HashSet};
 
 use crate::SerializeOptions;
 use crate::diagnostic_codes;
@@ -357,34 +356,26 @@ fn write_flags(out: &mut String, obsolete_prefix: &str, flags: &[String]) {
 
 /// Writes the `#: ` reference lines for one message.
 ///
-/// Origins serialize as `file` or `file#scope`; the first occurrence is kept and
-/// exact duplicates of the rendered reference are dropped. References render
-/// straight into `out` and duplicates are detected against the spans written so
-/// far, so no per-origin `String` is allocated.
+/// Origins serialize as `file` or `file#scope`; keep the first spelling.
 fn write_origin_references(out: &mut String, obsolete_prefix: &str, origins: &[CatalogOrigin]) {
-    let mut written: Vec<Range<usize>> = Vec::new();
-
-    for (index, origin) in origins.iter().enumerate() {
-        let line_start = out.len();
+    if let [origin] = origins {
         out.push_str(obsolete_prefix);
         out.push_str("#: ");
-        let reference_start = out.len();
         write_origin(out, origin);
-
-        if written
-            .iter()
-            .any(|span| out[span.clone()] == out[reference_start..])
-        {
-            out.truncate(line_start);
-            continue;
-        }
-
-        // The last origin is never compared against, so it stays untracked and
-        // the common single-origin message needs no bookkeeping allocation.
-        if index + 1 < origins.len() {
-            written.push(reference_start..out.len());
-        }
         out.push('\n');
+        return;
+    }
+    let mut written = HashSet::new();
+    let mut reference = String::new();
+    for origin in origins {
+        reference.clear();
+        write_origin(&mut reference, origin);
+        if written.insert(reference.clone()) {
+            out.push_str(obsolete_prefix);
+            out.push_str("#: ");
+            out.push_str(&reference);
+            out.push('\n');
+        }
     }
 }
 
@@ -493,30 +484,24 @@ pub(super) fn for_each_placeholder_comment_with_scratch(
     // Distinct numeric placeholder names produce disjoint prefixes
     // (`placeholder {0}: ` vs `placeholder {1}: `), so cross-key duplicates are
     // impossible and `generated` is only needed when a single key has >1 value.
-    let mut generated: Vec<String> = Vec::new();
+    let mut generated = HashSet::new();
+    let existing: HashSet<&str> = comments.iter().map(String::as_str).collect();
 
     for (name, values) in placeholders {
         if !is_numeric_placeholder(name) {
             continue;
         }
         let count = values.len().min(limit);
-        if count == 0 {
-            continue;
-        }
         generated.clear();
-        for (value_index, value) in values.iter().take(count).enumerate() {
+        for (index, value) in values.iter().take(count).enumerate() {
             candidate.clear();
             write_placeholder_comment(candidate, name, value);
-            if comments
-                .iter()
-                .chain(generated.iter())
-                .any(|existing| existing == candidate)
-            {
+            if existing.contains(candidate.as_str()) || generated.contains(candidate) {
                 continue;
             }
             visit(candidate);
-            if value_index + 1 < count {
-                generated.push(candidate.clone());
+            if index + 1 < count {
+                generated.insert(candidate.clone());
             }
         }
     }

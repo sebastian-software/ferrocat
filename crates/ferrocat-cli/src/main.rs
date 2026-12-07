@@ -196,17 +196,19 @@ where
             .map(format_source_key)
             .unwrap_or_else(|| "catalog".to_owned());
 
+        let message = terminal_text(&diagnostic.message);
         if let Some(name) = &diagnostic.name {
+            let name = terminal_text(name);
             writeln!(
                 stdout,
                 "{severity} {} [{location}; {name}]: {}",
-                diagnostic.code, diagnostic.message
+                diagnostic.code, message
             )?;
         } else {
             writeln!(
                 stdout,
                 "{severity} {} [{location}]: {}",
-                diagnostic.code, diagnostic.message
+                diagnostic.code, message
             )?;
         }
     }
@@ -214,8 +216,22 @@ where
     Ok(())
 }
 
+fn terminal_text(value: &str) -> String {
+    let mut output = String::new();
+    for character in value.chars() {
+        if character.is_control()
+            || matches!(character, '\u{061c}' | '\u{200e}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+        {
+            output.extend(character.escape_default());
+        } else {
+            output.push(character);
+        }
+    }
+    output
+}
+
 fn format_source_key(source_key: &ferrocat_po::CatalogAuditMessageRef) -> String {
-    let locale = source_key.locale.as_deref().unwrap_or("unknown-locale");
+    let locale = terminal_text(source_key.locale.as_deref().unwrap_or("unknown-locale"));
     match source_key.msgctxt.as_deref() {
         Some(msgctxt) => format!("{locale} {msgctxt:?} / {:?}", source_key.msgid),
         None => format!("{locale} {:?}", source_key.msgid),

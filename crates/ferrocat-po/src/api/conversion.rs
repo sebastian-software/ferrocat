@@ -274,10 +274,15 @@ impl<'a> ConvertCatalogOptions<'a> {
     }
 }
 
-fn validate_locale(locale: Option<&str>) -> Result<(), ApiError> {
+pub(super) fn validate_locale(locale: Option<&str>) -> Result<(), ApiError> {
     if locale.is_some_and(|locale| locale.trim().is_empty()) {
         return Err(ApiError::InvalidArguments(
             "locale must not be empty".to_owned(),
+        ));
+    }
+    if locale.is_some_and(|locale| locale.contains(['\n', '\r', '\0'])) {
+        return Err(ApiError::InvalidArguments(
+            "locale contains a line break or a NUL".to_owned(),
         ));
     }
     Ok(())
@@ -289,17 +294,20 @@ fn validate_locale(locale: Option<&str>) -> Result<(), ApiError> {
 fn materialize_all_placeholder_comments(catalog: &mut super::catalog::Catalog) {
     for message in &mut catalog.messages {
         let mut comment = String::new();
-        let mut generated = Vec::new();
+        let existing: std::collections::HashSet<&str> =
+            message.comments.iter().map(String::as_str).collect();
+        let mut generated = std::collections::HashSet::new();
+        let mut ordered = Vec::new();
         for (name, values) in &message.placeholders {
             for value in values {
                 comment.clear();
                 super::export::write_placeholder_comment(&mut comment, name, value);
-                if !message.comments.contains(&comment) && !generated.contains(&comment) {
-                    generated.push(comment.clone());
+                if !existing.contains(comment.as_str()) && generated.insert(comment.clone()) {
+                    ordered.push(comment.clone());
                 }
             }
         }
-        message.comments.extend(generated);
+        message.comments.extend(ordered);
         message.placeholders.clear();
     }
 }

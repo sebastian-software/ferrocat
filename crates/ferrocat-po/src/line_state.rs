@@ -19,6 +19,7 @@ pub(crate) struct PoLineState {
     obsolete_line_count: usize,
     content_line_count: usize,
     has_keyword: bool,
+    has_msgid: bool,
 }
 
 impl PoLineState {
@@ -39,6 +40,7 @@ impl PoLineState {
         self.obsolete_line_count += usize::from(obsolete);
         self.content_line_count += 1;
         self.has_keyword = true;
+        self.has_msgid |= context == PoLineContext::Id;
     }
 
     /// Records a quoted continuation line.
@@ -60,6 +62,11 @@ impl PoLineState {
     /// Returns whether the current parser item has seen at least one keyword.
     pub(crate) const fn has_keyword(&self) -> bool {
         self.has_keyword
+    }
+
+    /// Distinguishes an explicitly empty ID from a context awaiting its ID.
+    pub(crate) const fn has_msgid(&self) -> bool {
+        self.has_msgid
     }
 
     /// Returns whether every content line in the current item was obsolete.

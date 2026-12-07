@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::collections::HashSet;
 
 use crate::ast::{IcuMessage, IcuNode, IcuOption, IcuPluralKind};
 use crate::error::IcuParseError;
@@ -102,7 +103,7 @@ fn is_plain_literal(bytes: &[u8], options: &IcuParserOptions) -> bool {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum BorrowedSelector<'a> {
     Exact(u32),
     Keyword(&'a str),
@@ -440,19 +441,21 @@ impl<'a> Parser<'a> {
 
     fn parse_options(&mut self, plural_depth: usize) -> Result<Vec<IcuOption>, IcuParseError> {
         let mut options = Vec::with_capacity(4);
+        let mut selectors = HashSet::new();
 
         loop {
             self.skip_whitespace();
             if self.byte_at() == Some(b'}') {
                 break;
             }
-            let selector = self.parse_selector()?;
-            if options
-                .iter()
-                .any(|option: &IcuOption| option.selector == selector)
-            {
+            let selector = self.parse_selector_borrowed()?;
+            if !selectors.insert(selector) {
                 return Err(self.error("Duplicate ICU selector"));
             }
+            let selector = match selector {
+                BorrowedSelector::Exact(number) => format!("={number}"),
+                BorrowedSelector::Keyword(keyword) => keyword.to_owned(),
+            };
             self.skip_whitespace();
             self.expect_char('{')?;
             let value = self.parse_nested_nodes(None, plural_depth)?;
@@ -470,7 +473,7 @@ impl<'a> Parser<'a> {
     fn validate_options(&mut self, plural_depth: usize) -> Result<bool, IcuParseError> {
         let mut stack_selectors = [BorrowedSelector::Keyword(""); 16];
         let mut stack_len = 0usize;
-        let mut overflow_selectors: Vec<BorrowedSelector<'a>> = Vec::new();
+        let mut overflow_selectors = HashSet::new();
         let mut has_other = false;
 
         loop {
@@ -480,7 +483,7 @@ impl<'a> Parser<'a> {
             }
             let selector = self.parse_selector_borrowed()?;
             let is_duplicate = stack_selectors[..stack_len].contains(&selector)
-                || overflow_selectors.contains(&selector);
+                || (stack_len == stack_selectors.len() && !overflow_selectors.insert(selector));
             if is_duplicate {
                 return Err(self.error("Duplicate ICU selector"));
             }
@@ -490,8 +493,6 @@ impl<'a> Parser<'a> {
             if stack_len < stack_selectors.len() {
                 stack_selectors[stack_len] = selector;
                 stack_len += 1;
-            } else {
-                overflow_selectors.push(selector);
             }
             self.skip_whitespace();
             self.expect_char('{')?;
@@ -658,13 +659,6 @@ impl<'a> Parser<'a> {
             }
         }
         Err(self.error("Unterminated ICU argument"))
-    }
-
-    fn parse_selector(&mut self) -> Result<String, IcuParseError> {
-        match self.parse_selector_borrowed()? {
-            BorrowedSelector::Exact(number) => Ok(format!("={number}")),
-            BorrowedSelector::Keyword(keyword) => Ok(keyword.to_owned()),
-        }
     }
 
     fn parse_selector_borrowed(&mut self) -> Result<BorrowedSelector<'a>, IcuParseError> {
@@ -879,16 +873,23 @@ fn has_other_clause(options: &[IcuOption]) -> bool {
 /// `#`. Uses memchr (SIMD) so long literal segments are skipped in bulk.
 #[inline]
 fn find_literal_stop(haystack: &[u8], in_plural: bool) -> Option<usize> {
-    let structural = memchr::memchr3(b'{', b'}', b'<', haystack);
-    let search_end = structural.unwrap_or(haystack.len());
-    let literal_prefix = &haystack[..search_end];
-    let quote = memchr::memchr(b'\'', literal_prefix);
-    let stop = min_option(structural, quote);
-    if in_plural {
-        min_option(stop, memchr::memchr(b'#', literal_prefix))
-    } else {
-        stop
+    const CHUNK_BYTES: usize = 64;
+    for (index, chunk) in haystack.chunks(CHUNK_BYTES).enumerate() {
+        let structural = memchr::memchr3(b'{', b'}', b'<', chunk);
+        let prefix = &chunk[..structural.unwrap_or(chunk.len())];
+        let quote = memchr::memchr(b'\'', prefix);
+        let mut stop = min_option(structural, quote);
+        if in_plural {
+            stop = min_option(
+                stop,
+                memchr::memchr(b'#', &chunk[..stop.unwrap_or(chunk.len())]),
+            );
+        }
+        if let Some(offset) = stop {
+            return Some(index * CHUNK_BYTES + offset);
+        }
     }
+    None
 }
 
 #[inline]

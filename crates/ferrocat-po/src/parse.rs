@@ -500,6 +500,9 @@ fn finish_item(
     }
 
     if state.item.msgid.is_empty() && !is_header_state(state) {
+        if state.line.has_msgid() {
+            state.reset(*current_nplurals);
+        }
         return Ok(());
     }
 
