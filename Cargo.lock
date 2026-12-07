@@ -147,7 +147,7 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
 name = "ferrocat"
-version = "4.0.0"
+version = "4.0.1"
 dependencies = [
  "ferrocat-icu",
  "ferrocat-po",
@@ -155,7 +155,7 @@ dependencies = [
 
 [[package]]
 name = "ferrocat-bench"
-version = "4.0.0"
+version = "4.0.1"
 dependencies = [
  "ferrocat-conformance",
  "ferrocat-icu",
@@ -170,7 +170,7 @@ dependencies = [
 
 [[package]]
 name = "ferrocat-cli"
-version = "4.0.0"
+version = "4.0.1"
 dependencies = [
  "clap",
  "ferrocat-po",
@@ -180,11 +180,11 @@ dependencies = [
 
 [[package]]
 name = "ferrocat-conformance"
-version = "4.0.0"
+version = "4.0.1"
 
 [[package]]
 name = "ferrocat-homepage-samples"
-version = "4.0.0"
+version = "4.0.1"
 dependencies = [
  "ferrocat",
  "serde_json",
@@ -192,7 +192,7 @@ dependencies = [
 
 [[package]]
 name = "ferrocat-icu"
-version = "4.0.0"
+version = "4.0.1"
 dependencies = [
  "ferrocat-conformance",
  "memchr",
@@ -203,7 +203,7 @@ dependencies = [
 
 [[package]]
 name = "ferrocat-po"
-version = "4.0.0"
+version = "4.0.1"
 dependencies = [
  "ferrocat-conformance",
  "ferrocat-icu",

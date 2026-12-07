@@ -3,6 +3,13 @@
 > Version 3.0.0 was published and then yanked; 2.2.0 superseded it without the
 > breaking change, so the 2.2.0 compare links below run backwards from 3.0.0.
 
+## [4.0.1](https://github.com/sebastian-software/ferrocat/compare/ferrocat-v4.0.0...ferrocat-v4.0.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* bound catalog parsing and diagnostic work ([#402](https://github.com/sebastian-software/ferrocat/issues/402)) ([82675a4](https://github.com/sebastian-software/ferrocat/commit/82675a43bc4348e727e3ca4bf161a93bc25c9ecf))
+
 ## [4.0.0](https://github.com/sebastian-software/ferrocat/compare/ferrocat-v3.6.0...ferrocat-v4.0.0) (2026-11-26)
 
 

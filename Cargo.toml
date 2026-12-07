@@ -1,6 +1,6 @@
 [package]
 name = "ferrocat"
-version = "4.0.0"
+version = "4.0.1"
 authors.workspace = true
 edition.workspace = true
 homepage.workspace = true
@@ -60,8 +60,8 @@ plurals = ["catalog", "ferrocat-po/plurals"]
 serde = ["ferrocat-po/serde", "ferrocat-icu/serde"]
 
 [dependencies]
-ferrocat-icu = { version = "4.0.0", path = "crates/ferrocat-icu", default-features = false }
-ferrocat-po = { version = "4.0.0", path = "crates/ferrocat-po", default-features = false }
+ferrocat-icu = { version = "4.0.1", path = "crates/ferrocat-icu", default-features = false }
+ferrocat-po = { version = "4.0.1", path = "crates/ferrocat-po", default-features = false }
 
 [package.metadata.docs.rs]
 all-features = true
