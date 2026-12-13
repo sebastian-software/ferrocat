@@ -48,7 +48,19 @@ function verifyHomepage(html) {
   if (!html.includes('class="mono fc-home"')) {
     throw new Error("The homepage should use the Monografie page.");
   }
-  for (const id of ["overview", "catalogs", "audit", "review", "speed", "start"]) {
+  for (const id of [
+    "overview",
+    "catalogs",
+    "messages",
+    "review",
+    "audit",
+    "runtime",
+    "speed",
+    "conformance",
+    "fit",
+    "install",
+    "start",
+  ]) {
     if (!html.includes(`id="${id}"`)) {
       throw new Error(`Preserve the published homepage anchor #${id}.`);
     }

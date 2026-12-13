@@ -1,160 +1,138 @@
 import { ArdoLink as Link } from "ardo/runtime";
-import { MonoCredit, MonoPassage, MonoSection } from "ferramenta-family/monografie";
+import { MonoChapter, MonoCredit, MonoSpread } from "ferramenta-family/monografie";
+import { audit, change, plural } from "ferramenta-family/photography/ferrocat";
 
 import { AuditSpecimen } from "./audit-specimen";
 import { IcuSpecimen, StorageSpecimen, UpdateSpecimen } from "./catalog-specimens";
-
-/* The homepage's reading chapters: what a catalog is, its formats, ICU checks, the audit. */
+import { registryNote } from "./home-data";
 
 export function Explainer() {
   return (
-    <MonoSection id="overview" title="Every sentence your app says, in one catalog.">
-      <MonoPassage
-        note={{
-          term: "Translation catalog",
-          children:
-            "A file that pairs every sentence of an application with its translation, one file per language.",
-        }}
-      >
-        <p>
-          An application speaks in hundreds of small sentences: a button label, a greeting, a line
-          that counts the items in a cart. To show them in German or Japanese, a team collects every
-          sentence from the code into a translation catalog. Translators fill in the other side, and
-          the application looks each sentence up while it runs. The catalog lives next to the code,
-          in the same repository, and changes with it.
-        </p>
-      </MonoPassage>
-      <MonoPassage
-        note={{
-          side: "right",
-          term: "PO file",
-          children:
-            "The catalog format of GNU gettext. Most translation tools and services still read it.",
-        }}
-      >
-        <p>
-          The most common catalog is the PO file of GNU gettext. Each entry holds the sentence in
-          the source language, its translation, the place in the code it came from and a note for
-          the translator. Ferrocat reads and writes PO, so the tools your translators use today keep
-          working.
-        </p>
-      </MonoPassage>
-      <p>
-        The hard part is not reading the file. It is keeping it right while the code moves on.
-        Developers add sentences, reword others and delete a few. Every change has to reach every
-        language without losing a translation someone already paid for. Ferrocat compares what the
-        code says now with what the catalog holds, adds what is new, keeps what still matches, and
-        sets aside what the code no longer uses, with the date it happened.
-      </p>
+    <MonoChapter
+      id="overview"
+      label="01 / Catalog updates"
+      title="The cart changed. What needs translating?"
+      photo={{ ...change, position: "right" }}
+      tone="sheet"
+      lead="A translation catalog pairs each message in your app with its wording in another language. When checkout changes, the German team needs to know exactly which lines to revisit."
+    >
+      <MonoSpread layout="balanced">
+        <div>
+          <h3>One new message</h3>
+          <p>
+            Checkout now shows the number of items in the cart. Your extraction tool supplies the
+            current messages. Ferrocat adds the new one with an empty translation and a pointer to
+            the source file.
+          </p>
+        </div>
+        <div>
+          <h3>Two translations kept</h3>
+          <p>
+            “Pay now” and the greeting still match, so their German translations carry over.
+            “Continue shopping” has disappeared. Ferrocat dates the old entry and marks it obsolete,
+            keeping its wording on file.
+          </p>
+        </div>
+      </MonoSpread>
       <UpdateSpecimen />
-    </MonoSection>
+    </MonoChapter>
   );
 }
 
 export function Catalogs() {
+  const note = registryNote("One translation, one line");
   return (
-    <MonoSection
+    <MonoChapter
       id="catalogs"
-      title="Translator-friendly files. Git-friendly lines."
-      standfirst="Keep PO where translation tools expect it. Choose FCL where machines write the catalog and Git has to merge it."
+      label="02 / Storage"
+      title="A file for translators. A clean diff for Git."
+      lead="Switch between two views of the same German catalog. The message, its context and the note to the translator travel together."
     >
-      <MonoPassage
-        note={{
-          term: "FCL",
-          children: "Ferrocat Catalog Lines stores ICU messages in a fixed order for Git review.",
-        }}
-      >
-        <p>
-          A PO entry spans several lines for comments, context, source text and translation. FCL
-          writes each entry on one line and keeps unchanged entries byte-identical, so translation
-          diffs stay focused. Git can still report a conflict when different branches edit
-          neighboring entry lines.
-        </p>
-      </MonoPassage>
-      <p>
-        You choose the format per catalog, and say so explicitly. Classic PO keeps gettext’s own
-        plural rules. ICU PO and FCL carry ICU messages. Converting between ICU PO and FCL keeps
-        every message, with its origin and its notes. Switch the sheet below to see the same German
-        catalog both ways.
-      </p>
+      <MonoSpread layout="balanced">
+        <div>
+          <h3>Gettext PO</h3>
+          <p>
+            Keep PO when your translation service expects it. A single entry has room for a source
+            location, a comment and both versions of the text. Classic PO uses gettext plural rules.
+            ICU PO carries ICU MessageFormat.
+          </p>
+        </div>
+        <div>
+          <h3>Ferrocat Catalog Lines</h3>
+          <p>{note.body}</p>
+        </div>
+      </MonoSpread>
       <StorageSpecimen />
       <MonoCredit>
         <Link to="/guide/catalog-modes">How to choose a catalog mode</Link>
       </MonoCredit>
-    </MonoSection>
+    </MonoChapter>
   );
 }
 
 export function Messages() {
   return (
-    <MonoSection
+    <MonoChapter
       id="messages"
-      title="Plurals and placeholders, checked."
-      standfirst="A translation can read perfectly and still break the screen. Ferrocat compares its structure with the source before your users see it."
+      label="03 / ICU MessageFormat"
+      title="One item. Three items."
+      photo={{ ...plural, position: "left" }}
+      tone="sheet"
+      lead="The app supplies a number. The message supplies the words around it. A single ICU message holds the different forms, and the runtime picks the one that fits."
     >
-      <MonoPassage
-        note={{
-          term: "ICU MessageFormat",
-          children:
-            "A syntax for messages with placeholders, plurals and choices, used by FormatJS, Lingui and many other i18n libraries.",
-        }}
-      >
-        <p>
-          “1 items in your cart” is the classic mistake. ICU messages avoid it: a message names its
-          placeholders in braces and lists one wording per plural form, and the application picks
-          the right one at run time. The source below says “1 item” and “3 items” correctly, and the
-          German translation has to keep that structure.
-        </p>
-      </MonoPassage>
-      <MonoPassage
-        note={{
-          side: "right",
-          term: "Placeholder",
-          children:
-            "A named gap in a message, like {count}, that the application fills in. Its name must stay in the source language.",
-        }}
-      >
-        <p>
-          Translators are careful people, and placeholders still get translated, dropped or
-          flattened. The runtime then shows a raw brace, an empty gap or the wrong plural. Ferrocat
-          parses both messages and compares them: every placeholder the source needs, every plural
-          and choice, every formatting style and markup tag.
-        </p>
-      </MonoPassage>
+      <MonoSpread layout="balanced">
+        <div>
+          <h3>What stays the same?</h3>
+          <p>
+            The word for “item” changes with the language. The name <code>{"{count}"}</code>{" "}
+            connects the text to a value in your code. Translating that name breaks the connection.
+          </p>
+        </div>
+        <div>
+          <h3>Try a broken translation</h3>
+          <p>
+            Pick a German version below. Ferrocat parses both messages and compares their arguments,
+            plural forms, choices, formatting styles and markup. Each finding points to a specific
+            mismatch.
+          </p>
+        </div>
+      </MonoSpread>
       <IcuSpecimen />
-    </MonoSection>
+    </MonoChapter>
   );
 }
 
 export function Audit() {
   return (
-    <MonoSection
+    <MonoChapter
       id="audit"
-      title="Find the missing words before your users do."
-      standfirst="Point the command-line tool at your catalogs. It reports every gap, and its exit status fails the build."
+      label="05 / Release audit"
+      title="Catch the empty slot."
+      photo={{ ...audit, position: "left" }}
+      tone="sheet"
+      lead="A blank translation is hard to spot in a long file. Give the CLI your source and target catalogs and it can stop the build while there’s still time to fix the gap."
     >
-      <MonoPassage
-        note={{
-          term: "Exit status",
-          children:
-            "The number a command returns when it ends. A CI pipeline treats anything but 0 as a failed step.",
-        }}
-      >
-        <p>
-          A release audit compares every target language with the source catalog: translations that
-          are missing or empty, entries still marked for review, ICU messages that do not parse or
-          do not match their source. Errors and warnings come with the language, the message and a
-          stable code, in plain text for people and as JSON for your tooling.
-        </p>
-      </MonoPassage>
-      <p>
-        Put it in the pipeline that builds your release. A missing translation then stops the merge,
-        not a customer.
-      </p>
+      <MonoSpread layout="balanced">
+        <div>
+          <h3>For the reviewer</h3>
+          <p>
+            Read the report by language and message. Look for missing or empty translations, entries
+            still marked for review and ICU messages that fail to parse or disagree with the source.
+          </p>
+        </div>
+        <div>
+          <h3>For the build</h3>
+          <p>
+            Switch between the two files below and watch the exit status. A nonzero result fails the
+            CI step. Use the JSON report and stable diagnostic codes to route individual findings to
+            your tools.
+          </p>
+        </div>
+      </MonoSpread>
       <AuditSpecimen />
       <MonoCredit>
         <Link to="/reference/api-overview#audit-catalogs">Audit checks and report formats</Link>
       </MonoCredit>
-    </MonoSection>
+    </MonoChapter>
   );
 }

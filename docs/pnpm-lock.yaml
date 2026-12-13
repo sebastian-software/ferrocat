@@ -179,8 +179,8 @@ importers:
         specifier: ^6.9.0
         version: 6.9.0(@types/node@26.4.1)(esbuild@0.28.2)(supports-color@9.4.0)(typescript@6.0.3)
       ferramenta-family:
-        specifier: 3.0.0
-        version: 3.0.0(ardo@6.9.0(@types/node@26.4.1)(esbuild@0.28.2)(supports-color@9.4.0)(typescript@6.0.3))(react@19.3.1)
+        specifier: github:sebastian-software/ferramenta#65470de559296241bc0d97135fcbaecdc33f2835&path:/packages/family
+        version: https://codeload.github.com/sebastian-software/ferramenta/tar.gz/65470de559296241bc0d97135fcbaecdc33f2835#path:/packages/family(ardo@6.9.0(@types/node@26.4.1)(esbuild@0.28.2)(supports-color@9.4.0)(typescript@6.0.3))(react@19.3.1)
     devDependencies:
       axe-core:
         specifier: 4.14.1
@@ -2825,8 +2825,9 @@ packages:
       picomatch:
         optional: true
 
-  ferramenta-family@3.0.0:
-    resolution: {integrity: sha512-NjDHQLrBFORAXR+cBsYMFZ/oqdBvimgeTrTJBK8rQoUM1FhJLiUwwFhrOJOpt5W9SjKYh41eivG4h/yxpR7Jjw==}
+  ferramenta-family@https://codeload.github.com/sebastian-software/ferramenta/tar.gz/65470de559296241bc0d97135fcbaecdc33f2835#path:/packages/family:
+    resolution: {gitHosted: true, integrity: sha512-8MujoEYYB1+VtoHo5+yMMi5dKKAGvbfM1aFakVTG0zSnhiVlk+5IuaUQWTgrHxFGH1bAxOtV00so0r1JQ967Nw==, path: /packages/family, tarball: https://codeload.github.com/sebastian-software/ferramenta/tar.gz/65470de559296241bc0d97135fcbaecdc33f2835}
+    version: 3.0.0
     engines: {node: '>=22.22.0'}
     peerDependencies:
       ardo: ^6.4.1
@@ -6977,7 +6978,7 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.7
 
-  ferramenta-family@3.0.0(ardo@6.9.0(@types/node@26.4.1)(esbuild@0.28.2)(supports-color@9.4.0)(typescript@6.0.3))(react@19.3.1):
+  ferramenta-family@https://codeload.github.com/sebastian-software/ferramenta/tar.gz/65470de559296241bc0d97135fcbaecdc33f2835#path:/packages/family(ardo@6.9.0(@types/node@26.4.1)(esbuild@0.28.2)(supports-color@9.4.0)(typescript@6.0.3))(react@19.3.1):
     dependencies:
       ardo: 6.9.0(@types/node@26.4.1)(esbuild@0.28.2)(supports-color@9.4.0)(typescript@6.0.3)
       react: 19.3.1

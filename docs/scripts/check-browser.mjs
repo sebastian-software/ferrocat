@@ -157,9 +157,41 @@ async function verifyHomepage(page, origin) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(new URL("/", origin).href, { waitUntil: "load" });
   await verifyHomepageToggles(page);
+  await verifyCatalogStory(page);
   await verifyHomepageChart(page);
   await verifyHomepageMenu(page, origin);
 }
+async function verifyPhotographs(page) {
+  const sources = await page.locator(".mono-photograph").evaluateAll(async (images) =>
+    Promise.all(
+      images.map(async (image) => {
+        image.loading = "eager";
+        await image.decode();
+        return image.currentSrc;
+      }),
+    ),
+  );
+  assert.equal(sources.length, 6);
+  assert.equal(new Set(sources).size, sources.length);
+  await page.locator(".mono-enlarge").click();
+  await page.locator("dialog[open]").waitFor();
+  await page.keyboard.press("Escape");
+}
+async function verifyCatalogStory(page) {
+  await verifyPhotographs(page);
+  const review = page.locator("#review");
+  await review.getByRole("button", { name: "Reviewed", exact: true }).click();
+  assert.equal(await review.locator(".mono-sheet").count(), 1);
+  assert.match(await review.locator(".mono-sheet").textContent(), /Zahlungspflichtig bestellen/);
+  const runtime = page.locator("#runtime");
+  await runtime.getByRole("button", { name: "JSON", exact: true }).click();
+  assert.equal(await runtime.locator(".mono-sheet").count(), 1);
+  assert.match(await runtime.locator(".mono-sheet").textContent(), /missing/);
+  const install = page.locator("#install");
+  await install.getByRole("button", { name: "Rust", exact: true }).click();
+  assert.equal(await install.locator(".mono-command code").textContent(), "cargo add ferrocat");
+}
+
 /** Every switch on the homepage opens on its first option. */
 async function verifyFirstOptions(page) {
   const opening = await page.evaluate(() =>

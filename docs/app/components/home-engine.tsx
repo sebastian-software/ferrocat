@@ -1,15 +1,18 @@
 import { ArdoLink as Link } from "ardo/runtime";
 import {
+  MonoApplications,
+  MonoChapter,
   MonoCredit,
-  MonoPassage,
+  MonoPhotograph,
   MonoProofs,
-  MonoSection,
+  MonoSpread,
   MonoTerms,
-  MonoWide,
 } from "ferramenta-family/monografie";
+import { edit, speed as motion } from "ferramenta-family/photography/ferrocat";
+import { WORKSHOP } from "ferramenta-family/registry";
 
 import { ReviewSpecimen, RuntimeSpecimen } from "./catalog-specimens";
-import { ferrocat, lowerFirst, palamedes, registryNote, samples, spelled } from "./home-data";
+import { ferrocat, registryNote, samples, spelled } from "./home-data";
 import { SpeedComparison } from "./speed-comparison";
 
 /* The homepage's engine chapters: review, runtime, speed, conformance and fit. */
@@ -33,67 +36,73 @@ const measuredOn = new Date(`${speed.measured.date}T00:00:00Z`).toLocaleDateStri
 export function Review() {
   const note = registryNote("The correction matters");
   return (
-    <MonoSection
+    <MonoChapter
       id="review"
-      title="A human correction leaves a trace."
-      standfirst="Machine translation can write the first draft. When a person improves it, the catalog knows."
+      label="04 / Human review"
+      title="Who changed the button?"
+      photo={{ ...edit, position: "right" }}
+      lead="The machine suggested “Jetzt bezahlen” for “Pay now”. A reviewer chose “Zahlungspflichtig bestellen”. On the next translation run, how can your script tell the difference?"
     >
-      <MonoPassage note={{ term: note.title, children: note.body }}>
-        <p>
-          Many teams let a model translate new strings and ask a person to review the result. The
-          trouble starts on the next run: which values did the machine write, and which did a
-          reviewer fix? Overwrite the wrong one, and a careful correction is gone.
-        </p>
-      </MonoPassage>
-      <p>
-        When a tool writes a translation, Ferrocat can store a fingerprint of exactly that value
-        beside it, with the model and its confidence. As long as the text and the fingerprint agree,
-        the value is still machine output. Once a person edits it, they no longer agree, and every
-        later review or translation run can see that a human stepped in. Ferrocat reports it; your
-        policy decides what happens next.
-      </p>
+      <MonoSpread layout="balanced">
+        <div>
+          <h3>Keep a fingerprint</h3>
+          <p>
+            When automation writes a value, Ferrocat can store its fingerprint alongside the model
+            and confidence score. Compare the two entries below. The German wording changes while
+            the original fingerprint stays in place.
+          </p>
+        </div>
+        <div>
+          <h3>{note.title}</h3>
+          <p>
+            A mismatch tells you the text has changed since the machine wrote it. Your policy can
+            skip the entry or send it to a reviewer. The fingerprint alone cannot identify the
+            editor.
+          </p>
+        </div>
+      </MonoSpread>
       <ReviewSpecimen />
       <MonoCredit>
         <Link to="/reference/api-overview#machine-managed-value-metadata">
           Fingerprints and machine-translation metadata
         </Link>
       </MonoCredit>
-    </MonoSection>
+    </MonoChapter>
   );
 }
 
 export function Runtime() {
   return (
-    <MonoSection
+    <MonoChapter
       id="runtime"
-      title="Compile what the application loads."
-      standfirst="One file per language, keyed for fast lookup, with every fallback written down."
+      label="06 / Runtime"
+      title="From translator notes to a fast lookup."
+      lead="Compile the catalogs for each language into a JSON map. The app looks up the right string without parsing comments, file locations or review metadata."
     >
-      <MonoPassage
-        note={{
-          term: "Stable key",
-          children:
-            "A short ID derived from the sentence and its context. It changes only when they do.",
-        }}
-      >
-        <p>
-          An application does not need comments, origins or review marks while it runs. It needs the
-          right text for a key, quickly. Ferrocat compiles the catalogs for one language into
-          exactly that: a map from stable keys to messages, ready to ship as JSON beside your code.
-        </p>
-      </MonoPassage>
-      <p>
-        Gaps do not disappear in the process. A message without a translation falls back to the next
-        language you name, and the artifact lists it under <code>missing</code>, so the build can
-        warn or stop.
-      </p>
+      <MonoSpread layout="balanced">
+        <div>
+          <h3>A key for each context</h3>
+          <p>
+            “Open” can be a command on a button or a status on an order. Ferrocat derives a stable
+            key from the message and its context so each use can have its own translation.
+          </p>
+        </div>
+        <div>
+          <h3>A fallback you can see</h3>
+          <p>
+            If German is missing, your fallback chain can supply English. The compiled artifact
+            records the gap under <code>missing</code>, so you can still track the work that
+            remains.
+          </p>
+        </div>
+      </MonoSpread>
       <RuntimeSpecimen />
       <MonoCredit>
         <Link to="/reference/api-overview#compile-catalog-artifact">
           Runtime artifacts and fallback chains
         </Link>
       </MonoCredit>
-    </MonoSection>
+    </MonoChapter>
   );
 }
 
@@ -120,47 +129,52 @@ function Conditions() {
 
 export function Speed() {
   return (
-    <MonoSection
+    <MonoChapter
       id="speed"
-      title="Catalog work at the speed of your build."
-      standfirst="Reading a catalog and adding new strings to it, Ferrocat finished ahead of GNU msgmerge and the gettext libraries we compared for Node.js, PHP and Python."
+      label="07 / Performance"
+      title="A catalog on every build."
+      tone="graphite"
+      lead={
+        <>
+          Each extraction and release repeats the work for every language. Here’s what reading and
+          updating a German PO file with {speed.measured.messages.toLocaleString("en-US")} messages
+          costs on the test machine.
+        </>
+      }
     >
-      <MonoPassage
-        note={{
-          figure: speed.measured.messages.toLocaleString("en-US"),
-          children: "messages in the German catalog every tool worked on",
-        }}
-      >
-        <p>
-          Catalog work runs more often than people expect: on every extraction, in every pull
-          request that touches a string, before every release, once per language. On a large
-          product, that is many thousands of messages each time. When the catalog step takes
-          seconds, developers start skipping it.
-        </p>
-      </MonoPassage>
-      <p>
-        Ferrocat scans the bytes of a catalog directly, and its update moves messages from the old
-        catalog into the new one instead of copying them. On the reference{" "}
-        {speed.measured.messages.toLocaleString("en-US")}-message catalog, the owned PO parser runs
-        at {parseTask.ferrocatMibPerSec.toLocaleString("en-US")} MiB/s (
-        {parseTask.ferrocatMs.toFixed(1)} ms) — up to{" "}
-        {speed.borrowedParse.mibPerSec.toLocaleString("en-US")} MiB/s (
-        {speed.borrowedParse.ms.toFixed(1)} ms) with the borrowed parser — and plain merges run at{" "}
-        {mergeTask.ferrocatMibPerSec.toLocaleString("en-US")} MiB/s (
-        {mergeTask.ferrocatMs.toFixed(1)} ms). Switch the chart between the two everyday jobs.
-      </p>
-      <MonoWide>
-        <SpeedComparison
-          after={
-            <p>
-              The published comparisons also cover pofile, pofile-ts and Babel, and a full update
-              with ICU checks. <Link to="/performance/results">Every task and its conditions</Link>
-            </p>
-          }
-          conditions={<Conditions />}
-        />
-      </MonoWide>
-    </MonoSection>
+      <MonoPhotograph {...motion} />
+      <MonoSpread layout="balanced">
+        <div>
+          <h3>Read the bytes</h3>
+          <p>
+            The owned parser reads the file in {parseTask.ferrocatMs.toFixed(1)} ms (
+            {parseTask.ferrocatMibPerSec.toLocaleString("en-US")} MiB/s). If the original buffer can
+            stay in memory, the borrowed parser can reuse its contents and finishes in{" "}
+            {speed.borrowedParse.ms.toFixed(1)} ms (
+            {speed.borrowedParse.mibPerSec.toLocaleString("en-US")} MiB/s).
+          </p>
+        </div>
+        <div>
+          <h3>Reuse existing entries</h3>
+          <p>
+            Ferrocat moves messages from the old catalog into the new one, avoiding a copy. A plain
+            merge took {mergeTask.ferrocatMs.toFixed(1)} ms (
+            {mergeTask.ferrocatMibPerSec.toLocaleString("en-US")} MiB/s). Switch tasks to compare
+            the same work across tools.
+          </p>
+        </div>
+      </MonoSpread>
+
+      <SpeedComparison
+        after={
+          <p>
+            The published comparisons also cover pofile, pofile-ts and Babel, and a full update with
+            ICU checks. <Link to="/performance/results">Every task and its conditions</Link>
+          </p>
+        }
+        conditions={<Conditions />}
+      />
+    </MonoChapter>
   );
 }
 
@@ -176,29 +190,34 @@ export function Conformance() {
   const order = ["po-polib", "po-pofile", "po-babel", "icu-official", "icu-ecosystem"];
   const suites = [...conformance.suites].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   return (
-    <MonoSection
+    <MonoChapter
       id="conformance"
-      title="Held to the tests of the tools teams know."
-      standfirst="PO has quirks that only show up in real catalogs. Ferrocat runs cases taken from the libraries that met them first."
+      label="08 / Conformance"
+      title="The awkward files count, too."
+      lead={
+        <>
+          Ferrocat passes {conformance.assertions.toLocaleString("en-US")} checks across{" "}
+          {spelled(conformance.cases)} cases adapted from five upstream suites. Each case keeps a
+          reference to its source.
+        </>
+      }
     >
-      <MonoPassage
-        note={{
-          figure: conformance.assertions,
-          children: `checks in ${spelled(conformance.cases)} cases, none of them failing`,
-        }}
-      >
-        <p>
-          A catalog engine is only as good as its odd cases: escaped quotes, a byte-order mark,
-          obsolete entries, contexts, values spread over several lines. The libraries below have
-          collected such cases for years. Ferrocat adapts their tests, keeps the source of each one,
-          and runs them with its own test suite.
-        </p>
-      </MonoPassage>
-      <p>
-        Most cases must parse and match the expected structure.{" "}
-        {capitalized(spelled(conformance.expectedReject))} must be rejected, because the upstream
-        test expects an error there.
-      </p>
+      <MonoSpread layout="balanced">
+        <div>
+          <h3>Read what the tools wrote</h3>
+          <p>
+            A file can start with a byte-order mark, split a value across lines or contain escaped
+            quotes. The fixtures check that Ferrocat reads the expected structure.
+          </p>
+        </div>
+        <div>
+          <h3>Reject malformed input</h3>
+          <p>
+            {capitalized(spelled(conformance.expectedReject))} cases expect an error. Accepting any
+            of them would fail the suite just as surely as dropping a valid translation.
+          </p>
+        </div>
+      </MonoSpread>
       <MonoProofs
         items={suites.map((suite) => ({
           label: SUITES[suite.id] ?? suite.id,
@@ -209,55 +228,42 @@ export function Conformance() {
         Source-attributed conformance fixtures, counted by the repository’s conformance harness.{" "}
         <Link to="/quality/conformance">Sources, licenses and scope</Link>
       </MonoCredit>
-    </MonoSection>
+    </MonoChapter>
   );
 }
 
 export function Fit() {
   return (
-    <MonoSection id="fit" title="A focused engine. Your application around it.">
-      <p>
-        Ferrocat is {lowerFirst(ferrocat.what)}. It {lowerFirst(ferrocat.does)} It leaves the rest
-        of internationalization to the tools around it, and you need none of them to use it.
-      </p>
-      <MonoWide>
-        <MonoTerms
-          prose
-          items={[
-            {
-              term: "Rust applications and tools",
-              description: (
-                <>
-                  Add the library with <code>cargo add ferrocat</code> and call it directly.
-                </>
-              ),
-            },
-            {
-              term: "Release checks in CI",
-              description: (
-                <>
-                  Install the command line with <code>cargo install ferrocat-cli</code> and audit on
-                  every build.
-                </>
-              ),
-            },
-            {
-              term: "TypeScript applications",
-              description: (
-                <>
-                  <a href={palamedes.docs}>Palamedes</a>, {lowerFirst(palamedes.what)}, runs on
-                  Ferrocat. There is no npm package of Ferrocat itself.
-                </>
-              ),
-            },
-            {
-              term: "Not included",
-              description:
-                "Finding strings in your source code, translating them, or running a translation platform. Those stay with your tools.",
-            },
-          ]}
-        />
-      </MonoWide>
-    </MonoSection>
+    <MonoChapter
+      id="fit"
+      label="09 / Integration"
+      title="Where Ferrocat fits."
+      tone="sheet"
+      lead="Keep the tools you use to extract strings and translate them. Ferrocat takes care of the files that travel between your codebase and your translators."
+    >
+      <MonoTerms
+        prose
+        items={[
+          {
+            term: "Rust",
+            description: "Read, update and compile catalogs inside your own tooling.",
+          },
+          {
+            term: "Continuous integration",
+            description: "Run the CLI against the catalogs in a pull request before merging.",
+          },
+          {
+            term: "TypeScript",
+            description:
+              "Use the integration below to work with catalogs from TypeScript. Ferrocat itself ships as a Rust library and a CLI.",
+          },
+        ]}
+      />
+      <MonoApplications engine="ferrocat" />
+      <MonoCredit>
+        {ferrocat.proof} Ferrocat continues pofile-ts, its archived TypeScript predecessor. Made by{" "}
+        {WORKSHOP.name} in {WORKSHOP.place}.
+      </MonoCredit>
+    </MonoChapter>
   );
 }
