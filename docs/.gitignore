@@ -13,3 +13,6 @@ app/routes/api-reference/
 # Generated from route frontmatter and the release manifest.
 app/data/site.json
 app/data/navigation.json
+
+# Highlighted by Ardo from the native samples.
+app/data/home-code.json

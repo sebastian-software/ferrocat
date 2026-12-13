@@ -2,6 +2,8 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { format } from "oxfmt";
 
+import { highlightSamples } from "./highlight-samples.mjs";
+
 const routes = new URL("../app/routes/", import.meta.url);
 const output = new URL("../app/data/", import.meta.url);
 await mkdir(output, { recursive: true });
@@ -54,3 +56,4 @@ for (const id of sections) {
   });
 }
 await write("navigation.json", navigation);
+await write("home-code.json", await highlightSamples());

@@ -9,7 +9,7 @@ import {
   MonoWide,
 } from "ferramenta-family/monografie";
 
-import { FileLines } from "./file-lines";
+import { FileLines, SampleCode } from "./file-lines";
 import { samples, spelled } from "./home-data";
 import "./catalog-specimens.css";
 
@@ -59,7 +59,7 @@ export function UpdateSpecimen() {
           <ul className="fc-messages">
             {update.extracted.map((message) => (
               <li key={message.msgid}>
-                <code>{message.msgid}</code>
+                <SampleCode text={message.msgid} />
                 <small>
                   {message.msgctxt === null ? "" : `context “${message.msgctxt}”, `}
                   from {message.origin}
@@ -106,7 +106,7 @@ export function StorageSpecimen() {
           meta={fcl ? "de.fcl, convert_catalog()" : "de.po, update_catalog()"}
         >
           <div aria-live="polite">
-            <FileLines text={fcl ? storage.fcl : storage.po} tabs={fcl} />
+            <FileLines text={fcl ? storage.fcl : storage.po} language={fcl ? "fcl" : "po"} />
           </div>
         </MonoSheet>
       </MonoFacing>
@@ -138,10 +138,12 @@ export function IcuSpecimen() {
       <MonoFacing className="fc-facing">
         <MonoSheet label="The message" meta="parse_icu()">
           <p className="fc-sub">English source</p>
-          <p className="fc-message">{icu.source}</p>
+          <p className="fc-message">
+            <SampleCode text={icu.source} />
+          </p>
           <p className="fc-sub">German translation</p>
           <p className="fc-message" aria-live="polite">
-            {current.translation}
+            <SampleCode text={current.translation} />
           </p>
         </MonoSheet>
         <MonoSheet label="What Ferrocat reports" meta="compare_icu_messages()">
@@ -179,12 +181,12 @@ export function ReviewSpecimen() {
         before={{
           label: "Machine draft",
           meta: "de.fcl",
-          content: <FileLines text={review.before} tabs />,
+          content: <FileLines text={review.before} language="fcl" />,
         }}
         after={{
           label: "Reviewed",
           meta: "de.fcl",
-          content: <FileLines text={review.after} tabs />,
+          content: <FileLines text={review.after} language="fcl" />,
         }}
       />
       <MonoProofs
@@ -224,7 +226,7 @@ export function RuntimeSpecimen() {
         after={{
           label: "JSON",
           meta: "compile_catalog_artifact()",
-          content: <FileLines text={JSON.stringify(artifact, null, 2)} />,
+          content: <FileLines language="json" text={JSON.stringify(artifact, null, 2)} />,
         }}
       />
       <MonoCaption>
