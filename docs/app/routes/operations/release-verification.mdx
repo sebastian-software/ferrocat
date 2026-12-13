@@ -11,7 +11,11 @@ This checklist verifies a real Rust-only `ferrocat` release after the publish wo
 ## 1. Confirm automation state
 
 - Open the latest `Publish` run and confirm the `release-please` job updated or closed the expected release PR cleanly.
-- For merged release PRs, confirm the same `Publish` run also completed the `publish-rust` job successfully.
+- For merged release PRs, confirm Release Please created a mutable draft and a
+  `ferrocat-v<version>` tag, then dispatched `Publish` on that tag.
+- In the tagged run, confirm `verify-release` checked the draft and source,
+  `publish-rust` published through Trusted Publishing in `crates-release`,
+  and `publish-github-release` verified the CLI assets and finalized the draft.
 
 ## 2. Confirm workspace versions
 
@@ -66,6 +70,8 @@ release gate.
 
 ## 7. Rollback guidance
 
-- If only the GitHub release failed, fix the workflow cause and rerun from the release commit.
+- If a tagged run fails while the release is still a draft, rerun it or
+  dispatch `publish.yml` on that exact tag with the same tag as input. For
+  example, `gh workflow run publish.yml --ref ferrocat-v4.0.1 -f tag=ferrocat-v4.0.1`.
 - If `ferrocat-icu` or `ferrocat-po` published but `ferrocat` failed, do not delete tags. Cut a follow-up release with the fix and let Release Please advance the version.
 - If a published crate is materially broken, use `cargo yank` for the affected version and note the yank in the release incident log.

@@ -20,6 +20,7 @@ release_cli = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(release_cli)
 VERSION = "3.5.1"
 TAG = f"ferrocat-v{VERSION}"
+SOURCE_SHA = "7f2b79702e7c9f4d67a57d3224a58cacb282810d"
 ARTIFACT = f"ferrocat-{VERSION}-{release_cli.TARGET}"
 ARCHIVE = f"{ARTIFACT}.tar.gz"
 CHECKSUM = f"{ARCHIVE}.sha256"
@@ -29,7 +30,7 @@ class StagingTests(unittest.TestCase):
     def setUp(self):
         self.release = {
             "id": 440374272, "tag_name": TAG, "draft": True, "immutable": False,
-            "target_commitish": "7f2b79702e7c9f4d67a57d3224a58cacb282810d",
+            "target_commitish": SOURCE_SHA,
             "assets": [{"name": name, "size": 123, "state": "uploaded"} for name in (ARCHIVE, CHECKSUM)],
         }
         self.run = {"id": 42821359310, "head_sha": self.release["target_commitish"], "event": "push", "path": ".github/workflows/publish.yml", "status": "completed"}
@@ -170,12 +171,18 @@ class StagingTests(unittest.TestCase):
 
     def test_workflow_keeps_source_binding_and_final_success_gate(self):
         workflow = (ROOT / ".github/workflows/publish.yml").read_text()
+        verify = workflow.split("\n  verify-release:\n", 1)[1].split("\n  publish-", 1)[0]
+        self.assertIn('--ref "$RELEASE_TAG" -f tag="$RELEASE_TAG"', workflow)
+        self.assertIn('"$GITHUB_REF" == "refs/tags/$RELEASE_TAG"', verify)
+        self.assertIn('test "$(git rev-parse "refs/tags/${RELEASE_TAG}^{commit}")" = "$sha"', verify)
+        self.assertIn('git merge-base --is-ancestor "$sha" origin/main', verify)
+        self.assertIn('check-draft "$RELEASE_TAG" "$version" --source-sha "$sha"', verify)
         for job_name in ("publish-cli-musl", "publish-rust", "publish-github-release"):
             job = workflow.split(f"\n  {job_name}:\n", 1)[1].split("\n  publish-", 1)[0]
-            self.assertIn("ref: refs/tags/${{ needs.release-please.outputs.product_tag_name }}", job)
+            self.assertIn("ref: ${{ needs.verify-release.outputs.sha }}", job)
             self.assertIn('test "$(git rev-parse HEAD)" = "$RELEASE_SOURCE_SHA"', job)
         final_job = workflow.split("\n  publish-github-release:\n", 1)[1]
-        self.assertIn("needs: [release-please, publish-cli-musl, publish-rust]", final_job)
+        self.assertIn("needs: [verify-release, publish-cli-musl, publish-rust]", final_job)
         self.assertNotIn("always()", final_job)
         self.assertIn("scripts/release-github-cli.py publish", final_job)
         upload = workflow.split("      - name: Upload musl CLI artifact to GitHub Release\n", 1)[1].split("\n  publish-rust:", 1)[0]
@@ -187,7 +194,7 @@ class StagingTests(unittest.TestCase):
 class UploadWorkflowTests(unittest.TestCase):
     """Execute the actual upload step with a local gh fixture, never GitHub."""
 
-    def run_uploads(self, draft, immutable, attempts):
+    def run_uploads(self, draft, immutable, attempts, draft_source=SOURCE_SHA):
         workflow = (ROOT / ".github/workflows/publish.yml").read_text()
         upload = workflow.split("      - name: Upload musl CLI artifact to GitHub Release\n", 1)[1].split("\n  publish-rust:", 1)[0]
         style, body = upload.split("        run: ", 1)[1].split("\n", 1)
@@ -199,7 +206,10 @@ class UploadWorkflowTests(unittest.TestCase):
             fixture = Path(directory)
             state_file = fixture / "state.json"
             state_file.write_text(json.dumps({
-                "release": {"id": 440374272, "tag_name": TAG, "draft": draft, "immutable": immutable, "assets": []},
+                "release": {
+                    "id": 440374272, "tag_name": TAG, "draft": draft, "immutable": immutable,
+                    "target_commitish": draft_source, "assets": [],
+                },
                 "uploads": 0,
             }))
             gh = fixture / "gh"
@@ -234,7 +244,8 @@ sys.exit(1 if state["uploads"] == 1 else 0)
                 **os.environ, "PATH": directory + os.pathsep + os.environ["PATH"],
                 "GITHUB_REPOSITORY": "sebastian-software/ferrocat",
                 "FERROCAT_UPLOAD_FIXTURE": str(state_file),
-                "RELEASE_TAG": TAG, "RELEASE_VERSION": VERSION, "ARTIFACT_NAME": ARTIFACT,
+                "RELEASE_TAG": TAG, "RELEASE_VERSION": VERSION, "RELEASE_SOURCE_SHA": SOURCE_SHA,
+                "ARTIFACT_NAME": ARTIFACT,
             }
             results = [subprocess.run(
                 ["bash", "-e", "-c", script], cwd=ROOT, env=environment,
@@ -247,6 +258,12 @@ sys.exit(1 if state["uploads"] == 1 else 0)
         self.assertEqual([result.returncode for result in results], [1, 0])
         self.assertEqual(state["uploads"], 2)
         self.assertEqual(state["release"]["assets"], [ARCHIVE, CHECKSUM])
+
+    def test_mismatched_draft_source_is_rejected_before_any_upload(self):
+        results, state = self.run_uploads(draft=True, immutable=False, attempts=1, draft_source="wrong")
+        self.assertNotEqual(results[0].returncode, 0)
+        self.assertIn("Draft source does not match", results[0].stderr)
+        self.assertEqual(state["uploads"], 0)
 
     def test_public_release_is_rejected_before_any_upload(self):
         for immutable in (False, True):
