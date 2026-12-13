@@ -1,6 +1,7 @@
 import { useState } from "ardo/react";
 import {
   MonoCaption,
+  MonoCompare,
   MonoFacing,
   MonoProofs,
   MonoSegmented,
@@ -173,14 +174,19 @@ export function ReviewSpecimen() {
   const { summary } = review;
   return (
     <MonoWide>
-      <MonoFacing className="fc-facing">
-        <MonoSheet label="Written by machine translation" meta="de.fcl">
-          <FileLines text={review.before} tabs />
-        </MonoSheet>
-        <MonoSheet label="After a reviewer’s correction" meta="de.fcl">
-          <FileLines text={review.after} tabs />
-        </MonoSheet>
-      </MonoFacing>
+      <MonoCompare
+        label="Translation review"
+        before={{
+          label: "Machine draft",
+          meta: "de.fcl",
+          content: <FileLines text={review.before} tabs />,
+        }}
+        after={{
+          label: "Reviewed",
+          meta: "de.fcl",
+          content: <FileLines text={review.after} tabs />,
+        }}
+      />
       <MonoProofs
         className="fc-proofs"
         items={[
@@ -212,14 +218,15 @@ export function RuntimeSpecimen() {
   const missing = artifact.missing[0];
   return (
     <MonoWide>
-      <MonoFacing className="fc-facing">
-        <MonoSheet label="The German catalog" meta="de.po">
-          <FileLines text={runtime.german} />
-        </MonoSheet>
-        <MonoSheet label="What the application loads" meta="compile_catalog_artifact()">
-          <FileLines text={JSON.stringify(artifact, null, 2)} />
-        </MonoSheet>
-      </MonoFacing>
+      <MonoCompare
+        label="Runtime compilation"
+        before={{ label: "Catalog", meta: "de.po", content: <FileLines text={runtime.german} /> }}
+        after={{
+          label: "JSON",
+          meta: "compile_catalog_artifact()",
+          content: <FileLines text={JSON.stringify(artifact, null, 2)} />,
+        }}
+      />
       <MonoCaption>
         Ferrocat compiles the German catalog with English as the fallback.
         {missing !== undefined && (
