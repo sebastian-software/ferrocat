@@ -9,10 +9,15 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to (re)publish, for example ferrocat-v4.0.1"
+        required: true
+        type: string
 
 concurrency:
-  group: publish-${{ github.ref }}
-  cancel-in-progress: false
+  group: publish-${{ github.repository }}
+  queue: max
 
 permissions:
   contents: read
@@ -21,6 +26,7 @@ jobs:
   release-please:
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       actions: write
       contents: write
@@ -32,6 +38,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Run release-please
         id: release
@@ -41,33 +48,48 @@ jobs:
           manifest-file: .release-please-manifest.json
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
       - name: Start publication on the release tag
-        if: steps.release.outputs.tag_name != ''
+        if: steps.release.outputs.releases_created == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.release.outputs.tag_name }}
-        run: gh workflow run publish.yml --repo "$GITHUB_REPOSITORY" --ref "$RELEASE_TAG"
+        run: gh workflow run publish.yml --repo "$GITHUB_REPOSITORY" --ref "$RELEASE_TAG" -f tag="$RELEASE_TAG"
 
   verify-release:
     if: ${{ github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/ferrocat-v') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      # GitHub exposes draft releases only to tokens with push access.
+      contents: write
     outputs:
-      tag: ${{ github.ref_name }}
+      sha: ${{ steps.source.outputs.sha }}
+      tag: ${{ inputs.tag }}
       version: ${{ steps.source.outputs.version }}
     steps:
+      - name: Require the exact release tag
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$RELEASE_TAG" == ferrocat-v* && "$GITHUB_REF" == "refs/tags/$RELEASE_TAG" ]]
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify the tag is a published release from main
+
+      - name: Verify the tag is a mutable release draft from main
         id: source
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG_PREFIX: ferrocat-v
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
-          git merge-base --is-ancestor HEAD origin/main
-          gh release view "$GITHUB_REF_NAME" --json isDraft --jq '.isDraft' | grep -Fx false
-          printf 'version=%s\n' "${GITHUB_REF_NAME#"$TAG_PREFIX"}" >> "$GITHUB_OUTPUT"
+          sha="$(git rev-parse HEAD)"
+          test "$(git rev-parse "refs/tags/${RELEASE_TAG}^{commit}")" = "$sha"
+          git merge-base --is-ancestor "$sha" origin/main
+          version="${RELEASE_TAG#ferrocat-v}"
+          python3 scripts/release-github-cli.py check-draft "$RELEASE_TAG" "$version" --source-sha "$sha"
+          printf 'sha=%s\nversion=%s\n' "$sha" "$version" >> "$GITHUB_OUTPUT"
 
   publish-cli-musl:
     needs: verify-release
@@ -81,42 +103,34 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ needs.verify-release.outputs.tag }}
+          ref: ${{ needs.verify-release.outputs.sha }}
+          persist-credentials: false
 
       - name: Verify tagged release source and package versions
         shell: bash
         env:
-          RELEASE_SOURCE_SHA: ${{ github.sha }}
+          RELEASE_SOURCE_SHA: ${{ needs.verify-release.outputs.sha }}
           RELEASE_VERSION: ${{ needs.verify-release.outputs.version }}
         run: |
           test "$(git rev-parse HEAD)" = "$RELEASE_SOURCE_SHA"
           for crate in ferrocat-icu ferrocat-po ferrocat ferrocat-cli; do
-            package_id="$(cargo pkgid -p "$crate")"
-            test "${package_id##*#}" = "$RELEASE_VERSION"
+            package_id="$(cargo pkgid --locked -p "$crate")"
+            test "${package_id##*[#@]}" = "$RELEASE_VERSION"
           done
 
-      - name: Resolve product release
+      - name: Resolve CLI artifact name
         id: cli-release
-        shell: bash
         env:
-          RELEASE_PLEASE_PRODUCT_TAG: ${{ needs.verify-release.outputs.tag }}
-          RELEASE_PLEASE_PRODUCT_VERSION: ${{ needs.verify-release.outputs.version }}
-        run: |
-          version="$RELEASE_PLEASE_PRODUCT_VERSION"
-          tag="$RELEASE_PLEASE_PRODUCT_TAG"
-
-          artifact_name="ferrocat-${version}-${MUSL_TARGET}"
-
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
-          echo "artifact_name=${artifact_name}" >> "$GITHUB_OUTPUT"
+          RELEASE_VERSION: ${{ needs.verify-release.outputs.version }}
+        run: printf 'artifact_name=ferrocat-%s-%s\n' "$RELEASE_VERSION" "$MUSL_TARGET" >> "$GITHUB_OUTPUT"
 
       - name: Require a mutable product draft before building and uploading
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.verify-release.outputs.tag }}
           RELEASE_VERSION: ${{ needs.verify-release.outputs.version }}
-        run: python3 scripts/release-github-cli.py check-draft "$RELEASE_TAG" "$RELEASE_VERSION"
+          RELEASE_SOURCE_SHA: ${{ needs.verify-release.outputs.sha }}
+        run: python3 scripts/release-github-cli.py check-draft "$RELEASE_TAG" "$RELEASE_VERSION" --source-sha "$RELEASE_SOURCE_SHA"
 
       - name: Install musl linker
         run: |
@@ -138,7 +152,7 @@ jobs:
         run: cargo build --release -p ferrocat-cli --locked --target "$MUSL_TARGET"
 
       - name: Smoke test musl CLI
-        run: "./target/${MUSL_TARGET}/release/ferrocat --help"
+        run: './target/"$MUSL_TARGET"/release/ferrocat --help'
 
       - name: Package musl CLI artifact
         shell: bash
@@ -163,9 +177,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.verify-release.outputs.tag }}
           RELEASE_VERSION: ${{ needs.verify-release.outputs.version }}
+          RELEASE_SOURCE_SHA: ${{ needs.verify-release.outputs.sha }}
           ARTIFACT_NAME: ${{ steps.cli-release.outputs.artifact_name }}
         run: |
-          python3 scripts/release-github-cli.py check-draft "$RELEASE_TAG" "$RELEASE_VERSION"
+          python3 scripts/release-github-cli.py check-draft "$RELEASE_TAG" "$RELEASE_VERSION" --source-sha "$RELEASE_SOURCE_SHA"
           gh release upload "$RELEASE_TAG" \
             "target/dist/${ARTIFACT_NAME}.tar.gz" \
             "target/dist/${ARTIFACT_NAME}.tar.gz.sha256" \
@@ -183,18 +198,19 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ needs.verify-release.outputs.tag }}
+          ref: ${{ needs.verify-release.outputs.sha }}
+          persist-credentials: false
 
       - name: Verify tagged release source and package versions
         shell: bash
         env:
-          RELEASE_SOURCE_SHA: ${{ github.sha }}
+          RELEASE_SOURCE_SHA: ${{ needs.verify-release.outputs.sha }}
           RELEASE_VERSION: ${{ needs.verify-release.outputs.version }}
         run: |
           test "$(git rev-parse HEAD)" = "$RELEASE_SOURCE_SHA"
           for crate in ferrocat-icu ferrocat-po ferrocat ferrocat-cli; do
-            package_id="$(cargo pkgid -p "$crate")"
-            test "${package_id##*#}" = "$RELEASE_VERSION"
+            package_id="$(cargo pkgid --locked -p "$crate")"
+            test "${package_id##*[#@]}" = "$RELEASE_VERSION"
           done
 
       - name: Set up Rust
@@ -220,8 +236,8 @@ jobs:
           crate_version() {
             local crate="$1"
             local package_id
-            package_id="$(cargo pkgid -p "$crate")"
-            echo "${package_id##*#}"
+            package_id="$(cargo pkgid --locked -p "$crate")"
+            echo "${package_id##*[#@]}"
           }
 
           crate_index_path() {
@@ -294,11 +310,12 @@ jobs:
       - name: Check out tagged release source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ needs.verify-release.outputs.tag }}
+          ref: ${{ needs.verify-release.outputs.sha }}
+          persist-credentials: false
 
       - name: Verify tagged release source
         env:
-          RELEASE_SOURCE_SHA: ${{ github.sha }}
+          RELEASE_SOURCE_SHA: ${{ needs.verify-release.outputs.sha }}
         run: test "$(git rev-parse HEAD)" = "$RELEASE_SOURCE_SHA"
 
       - name: Verify downloaded CLI assets and publish complete draft
@@ -306,4 +323,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.verify-release.outputs.tag }}
           RELEASE_VERSION: ${{ needs.verify-release.outputs.version }}
-        run: python3 scripts/release-github-cli.py publish "$RELEASE_TAG" "$RELEASE_VERSION"
+          RELEASE_SOURCE_SHA: ${{ needs.verify-release.outputs.sha }}
+        run: python3 scripts/release-github-cli.py publish "$RELEASE_TAG" "$RELEASE_VERSION" --source-sha "$RELEASE_SOURCE_SHA"
