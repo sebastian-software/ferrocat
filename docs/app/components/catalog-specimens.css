@@ -56,15 +56,12 @@
   padding-left: 2ch;
   text-indent: -2ch;
 }
-.fc-tab,
-.fc-tab-sample {
-  display: inline-block;
-  width: 1.6ch;
-  height: 0.9em;
-  margin: 0 0.5ch;
-  vertical-align: -0.05em;
-  border-bottom: 1px solid var(--mono-steel-2);
-  border-right: 1px solid var(--mono-steel-2);
+.fc-translation[lang] {
+  margin: 0;
+  font: 500 clamp(22px, 2.4vw, 36px)/1.22 var(--mono-serif);
+  color: var(--mono-ink);
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .fc-message code,
 .fc-command code {

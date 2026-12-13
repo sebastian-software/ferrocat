@@ -34,7 +34,7 @@ const installation = {
   lead: (
     <span id="start">
       Run an audit on the files you already ship, or build catalog updates into your Rust tooling.
-      Both options work with gettext PO, ICU PO and Ferrocat Catalog Lines.
+      Start with the PO file for one language.
     </span>
   ),
   commands: [

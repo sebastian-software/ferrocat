@@ -4,7 +4,6 @@ import { audit, change, plural } from "ferramenta-family/photography/ferrocat";
 
 import { AuditSpecimen } from "./audit-specimen";
 import { IcuSpecimen, StorageSpecimen, UpdateSpecimen } from "./catalog-specimens";
-import { registryNote } from "./home-data";
 
 export function Explainer() {
   return (
@@ -40,31 +39,35 @@ export function Explainer() {
 }
 
 export function Catalogs() {
-  const note = registryNote("One translation, one line");
   return (
     <MonoChapter
       id="catalogs"
-      label="02 / Storage"
-      title="A file for translators. A clean diff for Git."
-      lead="Switch between two views of the same German catalog. The message, its context and the note to the translator travel together."
+      label="02 / Gettext PO"
+      title="What does “Pay now” mean here?"
+      lead="A translator sees two words. Are they a button label, a heading or a reminder? A PO entry can carry the details that make the wording clear."
     >
       <MonoSpread layout="balanced">
         <div>
-          <h3>Gettext PO</h3>
+          <h3>Give the translator context</h3>
           <p>
-            Keep PO when your translation service expects it. A single entry has room for a source
-            location, a comment and both versions of the text. Classic PO uses gettext plural rules.
-            ICU PO carries ICU MessageFormat.
+            The developer’s note says “Primary checkout button”. The source reference points to the
+            exact component. A context field lets the same English words take different translations
+            elsewhere.
           </p>
         </div>
         <div>
-          <h3>Ferrocat Catalog Lines</h3>
-          <p>{note.body}</p>
+          <h3>Read the pair</h3>
+          <p>
+            Look for <code>msgid</code> to find the original text and <code>msgstr</code> to see
+            what German readers will get. Try the greeting and the cart to see how placeholders
+            travel between languages.
+          </p>
         </div>
       </MonoSpread>
       <StorageSpecimen />
       <MonoCredit>
-        <Link to="/guide/catalog-modes">How to choose a catalog mode</Link>
+        For automated updates, Ferrocat Catalog Lines (FCL) stores one record per line.{" "}
+        <Link to="/guide/catalog-modes">Compare storage formats</Link>
       </MonoCredit>
     </MonoChapter>
   );
