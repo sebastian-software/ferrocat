@@ -206,7 +206,7 @@ export function ReviewSpecimen() {
       />
       <MonoCaption>
         <code>review_catalogs()</code> compares the two states. The fingerprint (<code>lock=</code>)
-        still belongs to “{review.machine}”, so Ferrocat reports the new value as a person’s change.
+        still belongs to “{review.machine}”, so Ferrocat flags the machine translation as stale.
       </MonoCaption>
     </MonoWide>
   );
