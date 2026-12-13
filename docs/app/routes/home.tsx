@@ -67,7 +67,8 @@ export default function HomePage() {
           <>
             Change the checkout screen in English. Which translations need another look? Ferrocat
             updates your catalogs, flags missing words and helps reviewers spot human edits before
-            the next machine translation run. <a href="#overview">Follow a checkout change ↓</a>
+            the next machine translation run.{" "}
+            <a href="#overview">Follow a checkout change&nbsp;↓</a>
           </>
         ),
       }}
@@ -78,8 +79,8 @@ export default function HomePage() {
           <a href="/reference/api-overview#audit-catalogs">Audit your catalogs</a>
           <a href="/guide/getting-started">Start with Rust</a>
           <a href="https://docs.rs/ferrocat">API reference</a>
-          <a href={ferrocat.repo}>GitHub ↗</a>
-          <a href={WORKSHOP.consulting}>Integration and support ↗</a>
+          <a href={ferrocat.repo}>GitHub&nbsp;↗</a>
+          <a href={WORKSHOP.consulting}>Integration and support&nbsp;↗</a>
         </MonoActions>
       }
     >

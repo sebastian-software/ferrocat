@@ -152,10 +152,47 @@ async function verifyAudit(page, origin) {
   assert.match(await example.textContent(), /Pay now/);
   await example.locator("summary").click();
 }
+async function verifySampleColors(page) {
+  for (const selector of [
+    "#overview .fc-file",
+    "#catalogs .fc-file",
+    "#messages .fc-message",
+    "#audit .fc-command",
+    "#runtime [data-lang=json]",
+  ]) {
+    const colors = await page
+      .locator(selector)
+      .first()
+      .locator("code span[style]")
+      .evaluateAll((tokens) => new Set(tokens.map((token) => getComputedStyle(token).color)).size);
+    assert(colors > 1, `Missing syntax colors for ${selector}`);
+  }
+  const lines = await page.locator("#catalogs .fc-file li").allTextContents();
+  assert.match(lines.join("\n"), /^%FCL2\tsource=en\tlocale=de\torder=collated\n/);
+}
+
+async function verifyLinkArrows(page) {
+  const links = page.locator("main a").filter({ hasText: /[↗→↓]$/ });
+  assert((await links.count()) > 0);
+  const wrapped = await links.evaluateAll((anchors) =>
+    anchors
+      .filter((anchor) => {
+        const text = anchor.lastChild;
+        const tail = document.createRange();
+        tail.setStart(text, text.length - 3);
+        tail.setEnd(text, text.length);
+        return tail.getClientRects().length > 1;
+      })
+      .map((anchor) => anchor.textContent),
+  );
+  assert.deepEqual(wrapped, [], "Link arrows must stay with the preceding word");
+}
+
 /** The homepage's toggles, the chart's tooltip and the Monografie menu. */
 async function verifyHomepage(page, origin) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(new URL("/", origin).href, { waitUntil: "load" });
+  await verifySampleColors(page);
   await verifyHomepageToggles(page);
   await verifyCatalogStory(page);
   await verifyHomepageChart(page);
@@ -362,6 +399,7 @@ async function verifyViewport({ page, pageFile, viewport, origin }) {
     `${pageFile} has horizontal page overflow at ${viewport.name} width ${viewport.width}px: ${layout.pageWidth}px`,
   );
 
+  if (pageFile === "index.html") await verifyLinkArrows(page);
   await verifyHeader(page, pageFile, viewport);
   await verifyAccessibility(page, pageFile, viewport);
   console.log(`Verified ${pageFile} at ${viewport.name} (${viewport.width}px).`);

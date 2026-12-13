@@ -7,7 +7,7 @@ import {
   MonoWide,
 } from "ferramenta-family/monografie";
 
-import { FileLines } from "./file-lines";
+import { FileLines, SampleCode } from "./file-lines";
 import { audit } from "./home-data";
 import "./catalog-specimens.css";
 
@@ -34,7 +34,9 @@ export function AuditSpecimen() {
           <FileLines text={current.target} />
         </MonoSheet>
         <MonoSheet label="The command-line result" meta={`exit ${String(current.exitCode)}`}>
-          <p className="fc-command">{current.command}</p>
+          <p className="fc-command">
+            <SampleCode text={current.command} language="shellscript" />
+          </p>
           <ul className="fc-report">
             {current.report.split("\n").map((line) => (
               <li key={line}>{line}</li>
@@ -51,17 +53,23 @@ export function AuditSpecimen() {
         Saved runs of the Rust command-line tool against an English source with the same two
         messages.
       </MonoCaption>
-      <details className="fc-details">
-        <summary>Show the English source and the JSON report</summary>
-        <MonoFacing className="fc-facing">
-          <MonoSheet label="The English source" meta="source.po">
-            <FileLines text={audit.source} />
-          </MonoSheet>
-          <MonoSheet label="The same result as JSON" meta="--format json">
-            <FileLines text={JSON.stringify(current.json, null, 2)} />
-          </MonoSheet>
-        </MonoFacing>
-      </details>
+      <AuditDetails json={current.json} />
     </MonoWide>
+  );
+}
+
+function AuditDetails({ json }: { json: (typeof audit.cases)[number]["json"] }) {
+  return (
+    <details className="fc-details">
+      <summary>Show the English source and the JSON report</summary>
+      <MonoFacing className="fc-facing">
+        <MonoSheet label="The English source" meta="source.po">
+          <FileLines text={audit.source} />
+        </MonoSheet>
+        <MonoSheet label="The same result as JSON" meta="--format json">
+          <FileLines language="json" text={JSON.stringify(json, null, 2)} />
+        </MonoSheet>
+      </MonoFacing>
+    </details>
   );
 }
