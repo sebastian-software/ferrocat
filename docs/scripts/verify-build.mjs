@@ -35,7 +35,7 @@ for (const [page, html] of pageFiles) {
   }
   if (html.includes("site.css")) throw new Error(`${page} still uses project-specific CSS.`);
 }
-verifyHomepage(pageFiles.find(([page]) => page === "index.html")?.[1] ?? "");
+await verifyHomepage(pageFiles.find(([page]) => page === "index.html")?.[1] ?? "");
 verifyDocsPages(pageFiles);
 await verifyNoFerra(pageFiles);
 await verifyScopedCss();
@@ -44,7 +44,7 @@ console.log(
 );
 
 /** The homepage reads on the Monografie page and keeps its published anchors. */
-function verifyHomepage(html) {
+async function verifyHomepage(html) {
   if (!html.includes('class="mono fc-home"')) {
     throw new Error("The homepage should use the Monografie page.");
   }
@@ -65,9 +65,34 @@ function verifyHomepage(html) {
       throw new Error(`Preserve the published homepage anchor #${id}.`);
     }
   }
+  await verifyPhotographs(html);
   if (!html.includes('data-product="ferrocat"')) {
     throw new Error("The homepage opening should show Ferrocat's own instrument.");
   }
+}
+
+function imageFile(image, width) {
+  const sizes = /srcset="([^"]+)"/i.exec(image)?.[1];
+  if (!sizes || !/alt="[^"]+"/.test(image)) throw new Error("Missing image sizes or alt text.");
+  return sizes
+    .split(", ")
+    .find((entry) => entry.endsWith(` ${width}w`))
+    ?.split(" ")[0];
+}
+async function verifyPhotographs(html) {
+  const photographs = html.match(/<img [^>]*class="mono-photograph"[^>]*>/g) ?? [];
+  if (photographs.length !== 6) throw new Error("Expected six catalog photographs in static HTML.");
+  const assets = new Set();
+  for (const image of photographs) {
+    for (const width of [960, 2160]) {
+      const file = imageFile(image, width);
+      if (!file?.startsWith("/assets/") || assets.has(file)) {
+        throw new Error(`Missing or repeated ${width}px photograph: ${file}`);
+      }
+      assets.add(file);
+    }
+  }
+  await Promise.all([...assets].map((file) => access(new URL(file.slice(1), outputDirectory))));
 }
 
 /** Documentation pages read in the Monografie reading layout inside Ardo's shell. */
