@@ -167,8 +167,15 @@ async function verifySampleColors(page) {
       .evaluateAll((tokens) => new Set(tokens.map((token) => getComputedStyle(token).color)).size);
     assert(colors > 1, `Missing syntax colors for ${selector}`);
   }
-  const lines = await page.locator("#catalogs .fc-file li").allTextContents();
-  assert.match(lines.join("\n"), /^%FCL2\tsource=en\tlocale=de\torder=collated\n/);
+  const keywords = await page
+    .locator("#catalogs .fc-file span[style]")
+    .evaluateAll((tokens) =>
+      tokens
+        .filter((token) => ["msgctxt", "msgid", "msgstr"].includes(token.textContent))
+        .map((token) => getComputedStyle(token).color),
+    );
+  assert.equal(new Set(keywords).size, 3, "Context, source and translation need distinct colors");
+  assert.doesNotMatch(await page.locator("main").textContent(), /%FCL2|de\.fcl/);
 }
 
 async function verifyLinkArrows(page) {
@@ -249,8 +256,10 @@ async function verifyHomepageToggles(page) {
   await messages.getByRole("button", { name: "Placeholder translated", exact: true }).click();
   await messages.getByText("icu.missing_argument", { exact: true }).waitFor();
   const catalogs = page.locator("#catalogs");
-  await catalogs.getByRole("button", { name: "PO for translation tools", exact: true }).click();
-  await catalogs.getByText("de.po, update_catalog()", { exact: true }).waitFor();
+  await catalogs.getByRole("button", { name: "Greeting", exact: true }).click();
+  assert.match(await catalogs.locator(".fc-file").textContent(), /Hallo \{name\}/);
+  await catalogs.getByRole("button", { name: "Cart", exact: true }).click();
+  assert.match(await catalogs.locator(".fc-file").textContent(), /im Warenkorb/);
 }
 async function verifyHomepageChart(page) {
   const chart = page.locator("#speed");

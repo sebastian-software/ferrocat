@@ -81,41 +81,48 @@ export function UpdateSpecimen() {
   );
 }
 
-/** The same finished catalog as PO and as FCL. */
+const entries = storage.po.trimEnd().split("\n\n").slice(1);
+const examples = [
+  {
+    value: "Pay now",
+    label: "Checkout",
+    note: "The context ties this translation to checkout. The note tells the translator where the words will appear.",
+  },
+  {
+    value: "Hello {name}",
+    label: "Greeting",
+    note: "The greeting changes from Hello to Hallo. The app still supplies the same name.",
+  },
+  {
+    value: "{count, plural,",
+    label: "Cart",
+    note: "The German translation keeps both plural branches. The app supplies the count at runtime.",
+  },
+];
+
 export function StorageSpecimen() {
-  const [format, setFormat] = useState<"fcl" | "po">("fcl");
-  const fcl = format === "fcl";
+  const [selected, setSelected] = useState("Pay now");
+  const example = examples.find((item) => item.value === selected);
+  const entry = entries.find((text) => text.includes(`msgid "${selected}`));
+  if (!example || entry === undefined) throw new Error("Missing PO example.");
   return (
     <MonoWide>
       <div className="fc-toggles">
         <MonoSegmented
-          label="Catalog format"
-          value={format}
-          options={[
-            { value: "fcl", label: "FCL for Git" },
-            { value: "po", label: "PO for translation tools" },
-          ]}
-          onChange={(value) => {
-            setFormat(value === "po" ? "po" : "fcl");
-          }}
+          label="PO entry"
+          value={selected}
+          options={examples}
+          onChange={setSelected}
         />
       </div>
       <MonoFacing className="fc-single">
-        <MonoSheet
-          label={`The German catalog, ${String(storage.messages)} messages`}
-          meta={fcl ? "de.fcl, convert_catalog()" : "de.po, update_catalog()"}
-        >
+        <MonoSheet label={example.label} meta="de.po">
           <div aria-live="polite">
-            <FileLines text={fcl ? storage.fcl : storage.po} language={fcl ? "fcl" : "po"} />
+            <FileLines text={entry} />
           </div>
         </MonoSheet>
       </MonoFacing>
-      <MonoCaption>
-        In FCL each message occupies one line. The{" "}
-        <span className="fc-tab-sample" aria-hidden="true" /> marks a tab between fields. A context
-        field of <code>n</code> means no context, while <code>s</code> prefixes a context string.
-        The <code>r=</code> and <code>c=</code> fields give the source and translator note.
-      </MonoCaption>
+      <MonoCaption>{example.note}</MonoCaption>
     </MonoWide>
   );
 }
@@ -180,13 +187,21 @@ export function ReviewSpecimen() {
         label="Translation review"
         before={{
           label: "Machine draft",
-          meta: "de.fcl",
-          content: <FileLines text={review.before} language="fcl" />,
+          meta: "Pay now · de",
+          content: (
+            <p className="fc-translation" lang="de">
+              {review.machine}
+            </p>
+          ),
         }}
         after={{
           label: "Reviewed",
-          meta: "de.fcl",
-          content: <FileLines text={review.after} language="fcl" />,
+          meta: "Pay now · de",
+          content: (
+            <p className="fc-translation" lang="de">
+              {review.corrected}
+            </p>
+          ),
         }}
       />
       <MonoProofs
@@ -201,14 +216,14 @@ export function ReviewSpecimen() {
             value: summary.machine_translation_current,
           },
           {
-            label: "Machine translations a person has changed",
+            label: "Machine translations edited since generation",
             value: summary.machine_translation_stale,
           },
         ]}
       />
       <MonoCaption>
-        <code>review_catalogs()</code> compares the two states. The fingerprint (<code>lock=</code>)
-        still belongs to “{review.machine}”, so Ferrocat flags the machine translation as stale.
+        <code>review_catalogs()</code> compares the two states. The stored fingerprint still belongs
+        to “{review.machine}”, so Ferrocat flags the machine translation as stale.
       </MonoCaption>
     </MonoWide>
   );

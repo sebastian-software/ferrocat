@@ -1,6 +1,6 @@
 import examples from "../data/home-code.json";
 
-type Language = "fcl" | "icu-message" | "json" | "po" | "shellscript";
+type Language = "icu-message" | "json" | "po" | "shellscript";
 
 function highlighted(text: string, language: Language) {
   const example = examples.find((entry) => entry.language === language && entry.text === text);
@@ -24,13 +24,7 @@ export function SampleCode({
   return <CodeLine html={highlighted(text, language).join("\n")} />;
 }
 
-export function FileLines({
-  text,
-  language = "po",
-}: {
-  text: string;
-  language?: "fcl" | "json" | "po";
-}) {
+export function FileLines({ text, language = "po" }: { text: string; language?: "json" | "po" }) {
   return (
     <ol className="fc-file" data-lang={language}>
       {highlighted(text, language).map((line, index) => (

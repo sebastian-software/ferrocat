@@ -39,9 +39,9 @@ export function Review() {
     <MonoChapter
       id="review"
       label="04 / Human review"
-      title="Who changed the button?"
+      title="Keep the reviewer’s wording."
       photo={{ ...edit, position: "right" }}
-      lead="The machine suggested “Jetzt bezahlen” for “Pay now”. A reviewer chose “Zahlungspflichtig bestellen”. On the next translation run, how can your script tell the difference?"
+      lead="A reviewer rewrites the German checkout button. When the next batch of machine translations arrives, how does your script know which wording to keep?"
     >
       <MonoSpread layout="balanced">
         <div>
