@@ -62,13 +62,12 @@ export default function HomePage() {
         instrumentLabel: opening.alt,
         kicker: `${ferrocat.what} · ${releaseLine} · Rust and CLI`,
         title: displayName(ferrocat),
-        subtitle: "Your translations, ready to ship.",
+        subtitle: "Keep the words your team chose.",
         pitch: (
           <>
-            Change the checkout screen in English. Which translations need another look? Ferrocat
-            updates your catalogs, flags missing words and helps reviewers spot human edits before
-            the next machine translation run.{" "}
-            <a href="#overview">Follow a checkout change&nbsp;↓</a>
+            Your translator found just the right words for the checkout button. Ferrocat can store a
+            fingerprint of each machine translation. When a reviewer improves one, your next update
+            can spot the edit and keep it. <a href="#review">Try the fingerprint check&nbsp;↓</a>
           </>
         ),
       }}
