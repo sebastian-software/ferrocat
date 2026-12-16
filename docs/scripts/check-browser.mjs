@@ -217,9 +217,9 @@ async function verifyPhotographs(page) {
   );
   assert.equal(sources.length, 6);
   assert.equal(new Set(sources).size, sources.length);
-  await page.locator(".mono-enlarge").click();
-  await page.locator("dialog[open]").waitFor();
-  await page.keyboard.press("Escape");
+  const opening = page.locator(".mono-hero-art img");
+  assert.equal(await opening.count(), 1);
+  assert.equal(await opening.evaluate((image) => image.closest("a, button") === null), true);
 }
 async function verifyCatalogStory(page) {
   await verifyPhotographs(page);
