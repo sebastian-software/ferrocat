@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "ardo": "^6.9.0",
-    "ferramenta-family": "github:sebastian-software/ferramenta#64c3513826221ef63177c5d2626a4391990c51db&path:/packages/family"
+    "ferramenta-family": "github:sebastian-software/ferramenta#c97d900eadd274527bb308490fc9c3a072643150&path:/packages/family"
   },
   "devDependencies": {
     "axe-core": "4.14.1",
