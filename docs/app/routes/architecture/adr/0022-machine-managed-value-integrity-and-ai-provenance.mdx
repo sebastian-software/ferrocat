@@ -50,7 +50,7 @@ it:
 - present ⇒ the value was machine-managed (AI engine, TMS, script, …)
 - `hash(current value) != lock` ⇒ a human edited it after the machine
 
-```
+```ini
 lock=<hash>
 ```
 
@@ -62,7 +62,7 @@ machine-translation concept.
 A top-level `ai` field describes which engine produced the value and how
 confident it was:
 
-```
+```ini
 ai=<model>[:<confidence>]
 ai=openai/gpt-5.5-high:0.93
 ai=opus-4-8:0.97
