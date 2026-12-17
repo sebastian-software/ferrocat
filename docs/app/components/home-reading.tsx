@@ -9,11 +9,26 @@ export function Explainer() {
   return (
     <MonoChapter
       id="overview"
-      label="01 / Catalog updates"
+      label="Catalog updates"
       title="The cart changed. What needs translating?"
       photo={{ ...change, position: "right" }}
-      tone="sheet"
-      lead="A translation catalog pairs each message in your app with its wording in another language. When checkout changes, the German team needs to know exactly which lines to revisit."
+      lead={
+        <>
+          <p>
+            A translation catalog pairs each message in your app with its wording in another
+            language. The code keeps changing after the translators have finished: a button gets new
+            words, a line disappears, the cart starts to show a count. When checkout changes, the
+            German team needs to know exactly which lines to revisit, and which of their work still
+            stands.
+          </p>
+          <p>
+            Ferrocat updates the catalog from the messages your extraction tool reports. It matches
+            entries by their exact text and context, without fuzzy guessing, so a translation
+            carries over only when its message is still the same. It doesn’t extract strings or
+            translate them. Below, the checkout code gains one message and loses another.
+          </p>
+        </>
+      }
     >
       <MonoSpread layout="balanced">
         <div>
@@ -42,9 +57,26 @@ export function Catalogs() {
   return (
     <MonoChapter
       id="catalogs"
-      label="02 / Gettext PO"
+      label="Gettext PO"
+      bridge="The update shows the German team which line is new; the entry has to say what it means."
       title="What does “Pay now” mean here?"
-      lead="A translator sees two words. Are they a button label, a heading or a reminder? A PO entry can carry the details that make the wording clear."
+      align="end"
+      lead={
+        <>
+          <p>
+            A translator sees two words, often in a long file and far from the screen they belong
+            to. Are they a button label, a heading or a reminder in an email? Without context, a
+            good translator can still choose the wrong wording.
+          </p>
+          <p>
+            Gettext PO has room for that context. Notes, source references and a context field
+            travel with each entry, in a plain-text format that many translation tools already read.
+            Ferrocat keeps them intact through every update: the developer’s notes and source
+            references come fresh from the extractor, while the translator’s own comments and flags
+            stay with their entry.
+          </p>
+        </>
+      }
     >
       <MonoSpread layout="balanced">
         <div>
@@ -77,11 +109,26 @@ export function Messages() {
   return (
     <MonoChapter
       id="messages"
-      label="03 / ICU MessageFormat"
+      label="ICU MessageFormat"
+      bridge="The cart line carries a number, and the words around it have to agree with it."
       title="One item. Three items."
       photo={{ ...plural, position: "left" }}
-      tone="sheet"
-      lead="The app supplies a number. The message supplies the words around it. A single ICU message holds the different forms, and the runtime picks the one that fits."
+      lead={
+        <>
+          <p>
+            The cart shows a number, and the words around it have to agree with it: one item, three
+            items. Other languages have their own plural rules, and some have more than two forms.
+            ICU MessageFormat keeps every form in one message, and the runtime picks the one that
+            fits the number.
+          </p>
+          <p>
+            That message is now a small piece of code that a translator edits. Ferrocat parses the
+            source and the translation and compares their structure: arguments, plural and select
+            branches, formatters and rich-text tags. It reports each difference and leaves the fix
+            to a person. Ferrocat reads MessageFormat 1; MessageFormat 2 is not a near-term target.
+          </p>
+        </>
+      }
     >
       <MonoSpread layout="balanced">
         <div>
@@ -94,9 +141,9 @@ export function Messages() {
         <div>
           <h3>Try a broken translation</h3>
           <p>
-            Pick a German version below. Ferrocat parses both messages and compares their arguments,
-            plural forms, choices, formatting styles and markup. Each finding points to a specific
-            mismatch.
+            Pick a German version below. A translation that keeps the structure produces no
+            findings. A broken one produces an error for each mismatch, with a stable code a script
+            can act on.
           </p>
         </div>
       </MonoSpread>
@@ -109,26 +156,42 @@ export function Audit() {
   return (
     <MonoChapter
       id="audit"
-      label="05 / Release audit"
+      label="Release audit"
+      bridge="Before a release, the question is no longer which wording to keep but whether any is missing."
       title="Catch the empty slot."
       photo={{ ...audit, position: "left" }}
-      tone="sheet"
-      lead="A blank translation is hard to spot in a long file. Give the CLI your source and target catalogs and it can stop the build while there’s still time to fix the gap."
+      lead={
+        <>
+          <p>
+            A blank translation is hard to spot in a long file. So is an entry still marked fuzzy,
+            or a plural message whose translation lost its placeholder. Read by eye, these slip
+            through review and reach the release.
+          </p>
+          <p>
+            <code>ferrocat audit</code> reads your source catalog and the target catalogs and checks
+            them for missing and empty translations, entries still waiting for review, stale
+            messages and ICU errors. It exits with status 1 when it finds an error, so the CI step
+            fails while there’s still time to fix the gap. It only reports; it never edits a
+            catalog.
+          </p>
+        </>
+      }
     >
       <MonoSpread layout="balanced">
         <div>
           <h3>For the reviewer</h3>
           <p>
-            Read the report by language and message. Look for missing or empty translations, entries
-            still marked for review and ICU messages that fail to parse or disagree with the source.
+            The text report lists findings by language and message, each with a severity: an error
+            for a missing translation, a warning for a translation the source no longer has, a note
+            for an obsolete entry.
           </p>
         </div>
         <div>
           <h3>For the build</h3>
           <p>
-            Switch between the two files below and watch the exit status. A nonzero result fails the
-            CI step. Use the JSON report and stable diagnostic codes to route individual findings to
-            your tools.
+            Switch between the two files below and watch the exit status. Ask for JSON to get the
+            full report, and use the stable diagnostic codes to route individual findings to your
+            tools. Status 2 means the audit itself failed, for example on a file it could not parse.
           </p>
         </div>
       </MonoSpread>

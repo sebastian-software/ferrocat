@@ -2,10 +2,11 @@ import type { ArdoMetaFunction } from "ardo/runtime";
 
 import {
   MonoActions,
+  MonoInterlude,
   MonoProductPage,
   type MonoProductPageProps,
 } from "ferramenta-family/monografie";
-import { opening } from "ferramenta-family/photography/ferrocat";
+import { opening, speed } from "ferramenta-family/photography/ferrocat";
 import { displayName, WORKSHOP } from "ferramenta-family/registry";
 
 import { ferrocat } from "../components/home-data";
@@ -28,14 +29,23 @@ export const handle = { layout: "bare" };
 const releaseLine = version.split(".").slice(0, 2).join(".");
 
 const installation = {
-  label: "10 / Installation",
+  label: "Installation",
+  bridge: "Your Rust tooling and your CI each start with one command.",
   title: "Start with one catalog.",
   tone: "graphite",
   lead: (
-    <span id="start">
-      Run an audit on the files you already ship, or build catalog updates into your Rust tooling.
-      Start with the PO file for one language.
-    </span>
+    <>
+      <p id="start">
+        The first step needs no change to your code. Install the CLI and run{" "}
+        <code>ferrocat audit</code> against the PO files you already ship, with your source language
+        and one target language.
+      </p>
+      <p>
+        To update or compile catalogs, add the <code>ferrocat</code> crate to your Rust tooling and
+        start with the catalog for one language. The getting-started guide shows the first calls and
+        where to go from there.
+      </p>
+    </>
   ),
   commands: [
     {
@@ -89,6 +99,7 @@ export default function HomePage() {
       <Review />
       <Audit />
       <Runtime />
+      <MonoInterlude {...speed} />
       <Speed />
       <Conformance />
       <Fit />

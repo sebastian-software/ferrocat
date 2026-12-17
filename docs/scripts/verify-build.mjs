@@ -80,7 +80,11 @@ function imageFile(image, width) {
     ?.split(" ")[0];
 }
 async function verifyPhotographs(html) {
-  const photographs = html.match(/<img [^>]*class="mono-photograph"[^>]*>/g) ?? [];
+  // Five chapter photographs and one interlude between the runtime and speed chapters.
+  const photographs = [
+    ...(html.match(/<img [^>]*class="mono-photograph"[^>]*>/g) ?? []),
+    ...(html.match(/(?<=<figure class="mono-interlude">)<img [^>]*>/g) ?? []),
+  ];
   if (photographs.length !== 6) throw new Error("Expected six catalog photographs in static HTML.");
   const assets = new Set();
   for (const image of photographs) {
