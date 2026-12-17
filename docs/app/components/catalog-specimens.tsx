@@ -127,6 +127,13 @@ export function StorageSpecimen() {
   );
 }
 
+const icuCaption = (
+  <>
+    Real output of <code>compare_icu_messages()</code> for each German translation, generated from
+    the local Ferrocat code.
+  </>
+);
+
 /** One source message and three translations, compared structure against structure. */
 export function IcuSpecimen() {
   const [selected, setSelected] = useState(icu.cases[0]?.id ?? "");
@@ -173,7 +180,7 @@ export function IcuSpecimen() {
           </div>
         </MonoSheet>
       </MonoFacing>
-      <MonoCaption>Choose a translation above to see what Ferrocat reports.</MonoCaption>
+      <MonoCaption>{icuCaption}</MonoCaption>
     </MonoWide>
   );
 }

@@ -11,6 +11,7 @@ import {
 import { edit } from "ferramenta-family/photography/ferrocat";
 import { WORKSHOP } from "ferramenta-family/registry";
 
+import { rustVersion } from "../data/site.json";
 import { ReviewSpecimen, RuntimeSpecimen } from "./catalog-specimens";
 import { ferrocat, registryNote, samples, spelled } from "./home-data";
 import { SpeedComparison } from "./speed-comparison";
@@ -42,15 +43,31 @@ export function Review() {
       bridge="Once the German wording is correct, the next question is who chose it."
       title="Keep the reviewer’s wording."
       photo={{ ...edit, position: "right" }}
-      lead="A reviewer rewrites the German checkout button. When the next batch of machine translations arrives, how does your script know which wording to keep?"
+      lead={
+        <>
+          <p>
+            When a model writes the first translations, people usually correct only the few that
+            matter. A reviewer replaces the machine’s “{samples.review.machine}” on the German
+            checkout button with “{samples.review.corrected}”. When the next batch of machine
+            translations arrives, your script has to know which entries a person changed, or it
+            overwrites the correction.
+          </p>
+          <p>
+            Ferrocat can store a fingerprint of each machine-written value, with the model name and
+            a confidence score if you have them. The fingerprint is a hash of the text: a change
+            marker, not a security signature. It records no timestamp, so it doesn’t add churn to
+            your merges. Machine translations still ship as they are until someone edits them.
+          </p>
+        </>
+      }
     >
       <MonoSpread layout="balanced">
         <div>
           <h3>Keep a fingerprint</h3>
           <p>
-            When automation writes a value, Ferrocat can store its fingerprint alongside the model
-            and confidence score. Compare the two entries below. The German wording changes while
-            the original fingerprint stays in place.
+            Compare the two entries below. The German wording changes while the original fingerprint
+            stays in place. PO stores it as a <code>#@ lock</code> comment, FCL as a{" "}
+            <code>lock=</code> tag on the entry line.
           </p>
         </div>
         <div>
@@ -79,7 +96,22 @@ export function Runtime() {
       label="Runtime"
       bridge="When the audit passes, the catalogs still have to reach the app."
       title="From translator notes to a fast lookup."
-      lead="Compile the catalogs for each language into a JSON map. The app looks up the right string without parsing comments, file locations or review metadata."
+      lead={
+        <>
+          <p>
+            A PO file is written for translators. It carries notes, source references, review flags
+            and obsolete entries, and your app needs none of them to show a button label. Loading
+            the raw file means shipping all of that, plus a parser to read it.
+          </p>
+          <p>
+            Ferrocat compiles the catalogs for one language into a JSON map: a short key for each
+            message, the final ICU string as its value. Only active messages go in, and a final
+            string that isn’t valid ICU stops the compile by default. Ferrocat stops at that file.
+            Turning it into modules and loading it in the app is the job of your framework or of
+            Palamedes.
+          </p>
+        </>
+      }
     >
       <MonoSpread layout="balanced">
         <div>
@@ -140,9 +172,19 @@ export function Speed() {
       tone="graphite"
       lead={
         <>
-          Each extraction and release repeats the work for every language. Here’s what reading and
-          updating a German PO file with {speed.measured.messages.toLocaleString("en-US")} messages
-          costs on the test machine.
+          <p>
+            Every extraction run and every release build reads and rewrites the catalog of each
+            language. With two languages and a few hundred messages, nobody notices. With many
+            languages, thousands of messages and a check on every pull request, the catalog step
+            becomes part of the wait.
+          </p>
+          <p>
+            Ferrocat reads PO files as bytes and moves entries from the old catalog into the new one
+            instead of copying them. Here’s what reading and updating one German catalog of{" "}
+            {speed.measured.messages.toLocaleString("en-US")} messages took on the test machine,
+            next to other PO tools doing the same task. The notes beside the chart say exactly what
+            was measured.
+          </p>
         </>
       }
     >
@@ -160,8 +202,8 @@ export function Speed() {
         <div>
           <h3>Reuse existing entries</h3>
           <p>
-            Ferrocat moves messages from the old catalog into the new one, avoiding a copy. A plain
-            merge took {mergeTask.ferrocatMs.toFixed(1)} ms (
+            A plain merge of freshly extracted messages into the existing catalog, reading and
+            writing both files, took {mergeTask.ferrocatMs.toFixed(1)} ms (
             {mergeTask.ferrocatMibPerSec.toLocaleString("en-US")} MiB/s). Switch tasks to compare
             the same work across tools.
           </p>
@@ -200,9 +242,18 @@ export function Conformance() {
       title="The awkward files count, too."
       lead={
         <>
-          Ferrocat passes {conformance.assertions.toLocaleString("en-US")} checks across{" "}
-          {spelled(conformance.cases)} cases adapted from five upstream suites. Each case keeps a
-          reference to its source.
+          <p>
+            Your catalogs have passed through other tools, translation editors and the occasional
+            hand edit. A tool you switch to has to read them the way those tools wrote them, and
+            refuse the files that are actually broken.
+          </p>
+          <p>
+            Ferrocat passes {conformance.assertions.toLocaleString("en-US")} checks across{" "}
+            {spelled(conformance.cases)} cases adapted from the test suites of polib, pofile and
+            Babel, the official ICU MessageFormat tests and FormatJS examples. Each case keeps a
+            reference to its source. GNU gettext’s own tests are not part of the set yet; the suite
+            starts with permissively licensed sources.
+          </p>
         </>
       }
     >
@@ -244,13 +295,27 @@ export function Fit() {
       bridge="Those files come from other tools, and Ferrocat is built to work beside them."
       title="Where Ferrocat fits."
       align="end"
-      lead="Keep the tools you use to extract strings and translate them. Ferrocat takes care of the files that travel between your codebase and your translators."
+      lead={
+        <>
+          <p>
+            You probably already have a tool that extracts strings from your code, and a service or
+            a team that translates them. Ferrocat doesn’t replace either of them.
+          </p>
+          <p>
+            It takes care of the files that travel between the two: it updates the catalogs, checks
+            them before a release and compiles what the app loads. Ferrocat is a Rust library and a
+            command-line tool. This project ships no bindings for other languages, so pick the entry
+            point below that matches your stack.
+          </p>
+        </>
+      }
     >
       <MonoAsides>
         <MonoAside label="Rust" links={<Link to="/guide/getting-started">Start with Rust</Link>}>
           <p>
-            Read, update and compile catalogs inside your own tooling. Start with the PO file for
-            one language.
+            Read, update and compile catalogs inside your own tooling. The <code>ferrocat</code>{" "}
+            crate needs Rust {rustVersion} or newer. Without default features it keeps only the PO
+            and ICU parsers.
           </p>
         </MonoAside>
         <MonoAside
@@ -258,14 +323,16 @@ export function Fit() {
           links={<Link to="/reference/api-overview#audit-catalogs">Audit checks</Link>}
         >
           <p>
-            Run the CLI against the catalogs in a pull request before merging. A nonzero exit status
-            fails the step.
+            Run <code>ferrocat audit</code> against the catalogs in a pull request before merging.
+            Install it with Cargo, or download the prebuilt binary for x86_64 Linux (musl) from the
+            GitHub release.
           </p>
         </MonoAside>
         <MonoAside label="TypeScript">
           <p>
-            Use the integration below to work with catalogs from TypeScript. Ferrocat itself ships
-            as a Rust library and a CLI.
+            Palamedes, below, handles extraction, framework adapters and runtime loading for
+            TypeScript apps and uses Ferrocat underneath through its own Node.js bridge. Ferrocat
+            itself ships no JavaScript package.
           </p>
         </MonoAside>
       </MonoAsides>
