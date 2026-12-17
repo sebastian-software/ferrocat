@@ -46,9 +46,9 @@ export function Review() {
       lead={
         <>
           <p>
-            When a model writes the first translations, people usually correct only the few that
-            matter. A reviewer replaces the machine’s “{samples.review.machine}” on the German
-            checkout button with “{samples.review.corrected}”. When the next batch of machine
+            When a model writes the first translations, the few that people correct are the ones
+            worth protecting. A reviewer replaces the machine’s “{samples.review.machine}” on the
+            German checkout button with “{samples.review.corrected}”. When the next batch of machine
             translations arrives, your script has to know which entries a person changed, or it
             overwrites the correction.
           </p>
