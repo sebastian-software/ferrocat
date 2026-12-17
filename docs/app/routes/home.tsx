@@ -2,10 +2,11 @@ import type { ArdoMetaFunction } from "ardo/runtime";
 
 import {
   MonoActions,
+  MonoInterlude,
   MonoProductPage,
   type MonoProductPageProps,
 } from "ferramenta-family/monografie";
-import { opening } from "ferramenta-family/photography/ferrocat";
+import { opening, speed } from "ferramenta-family/photography/ferrocat";
 import { displayName, WORKSHOP } from "ferramenta-family/registry";
 
 import { ferrocat } from "../components/home-data";
@@ -28,7 +29,8 @@ export const handle = { layout: "bare" };
 const releaseLine = version.split(".").slice(0, 2).join(".");
 
 const installation = {
-  label: "10 / Installation",
+  label: "Installation",
+  bridge: "Your Rust tooling and your CI each start with one command.",
   title: "Start with one catalog.",
   tone: "graphite",
   lead: (
@@ -89,6 +91,7 @@ export default function HomePage() {
       <Review />
       <Audit />
       <Runtime />
+      <MonoInterlude {...speed} />
       <Speed />
       <Conformance />
       <Fit />

@@ -206,15 +206,17 @@ async function verifyHomepage(page, origin) {
   await verifyHomepageMenu(page, origin);
 }
 async function verifyPhotographs(page) {
-  const sources = await page.locator(".mono-photograph").evaluateAll(async (images) =>
-    Promise.all(
-      images.map(async (image) => {
-        image.loading = "eager";
-        await image.decode();
-        return image.currentSrc;
-      }),
-    ),
-  );
+  const sources = await page
+    .locator(".mono-photograph, .mono-interlude img")
+    .evaluateAll(async (images) =>
+      Promise.all(
+        images.map(async (image) => {
+          image.loading = "eager";
+          await image.decode();
+          return image.currentSrc;
+        }),
+      ),
+    );
   assert.equal(sources.length, 6);
   assert.equal(new Set(sources).size, sources.length);
   const opening = page.locator(".mono-hero-art img");

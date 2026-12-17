@@ -9,10 +9,9 @@ export function Explainer() {
   return (
     <MonoChapter
       id="overview"
-      label="01 / Catalog updates"
+      label="Catalog updates"
       title="The cart changed. What needs translating?"
       photo={{ ...change, position: "right" }}
-      tone="sheet"
       lead="A translation catalog pairs each message in your app with its wording in another language. When checkout changes, the German team needs to know exactly which lines to revisit."
     >
       <MonoSpread layout="balanced">
@@ -42,8 +41,10 @@ export function Catalogs() {
   return (
     <MonoChapter
       id="catalogs"
-      label="02 / Gettext PO"
+      label="Gettext PO"
+      bridge="The update shows the German team which line is new; the entry has to say what it means."
       title="What does “Pay now” mean here?"
+      align="end"
       lead="A translator sees two words. Are they a button label, a heading or a reminder? A PO entry can carry the details that make the wording clear."
     >
       <MonoSpread layout="balanced">
@@ -77,10 +78,10 @@ export function Messages() {
   return (
     <MonoChapter
       id="messages"
-      label="03 / ICU MessageFormat"
+      label="ICU MessageFormat"
+      bridge="The cart line carries a number, and the words around it have to agree with it."
       title="One item. Three items."
       photo={{ ...plural, position: "left" }}
-      tone="sheet"
       lead="The app supplies a number. The message supplies the words around it. A single ICU message holds the different forms, and the runtime picks the one that fits."
     >
       <MonoSpread layout="balanced">
@@ -109,10 +110,10 @@ export function Audit() {
   return (
     <MonoChapter
       id="audit"
-      label="05 / Release audit"
+      label="Release audit"
+      bridge="Before a release, the question is no longer which wording to keep but whether any is missing."
       title="Catch the empty slot."
       photo={{ ...audit, position: "left" }}
-      tone="sheet"
       lead="A blank translation is hard to spot in a long file. Give the CLI your source and target catalogs and it can stop the build while there’s still time to fix the gap."
     >
       <MonoSpread layout="balanced">

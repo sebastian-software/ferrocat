@@ -1,14 +1,14 @@
 import { ArdoLink as Link } from "ardo/runtime";
 import {
   MonoApplications,
+  MonoAside,
+  MonoAsides,
   MonoChapter,
   MonoCredit,
-  MonoPhotograph,
   MonoProofs,
   MonoSpread,
-  MonoTerms,
 } from "ferramenta-family/monografie";
-import { edit, speed as motion } from "ferramenta-family/photography/ferrocat";
+import { edit } from "ferramenta-family/photography/ferrocat";
 import { WORKSHOP } from "ferramenta-family/registry";
 
 import { ReviewSpecimen, RuntimeSpecimen } from "./catalog-specimens";
@@ -38,7 +38,8 @@ export function Review() {
   return (
     <MonoChapter
       id="review"
-      label="04 / Human review"
+      label="Human review"
+      bridge="Once the German wording is correct, the next question is who chose it."
       title="Keep the reviewer’s wording."
       photo={{ ...edit, position: "right" }}
       lead="A reviewer rewrites the German checkout button. When the next batch of machine translations arrives, how does your script know which wording to keep?"
@@ -75,7 +76,8 @@ export function Runtime() {
   return (
     <MonoChapter
       id="runtime"
-      label="06 / Runtime"
+      label="Runtime"
+      bridge="When the audit passes, the catalogs still have to reach the app."
       title="From translator notes to a fast lookup."
       lead="Compile the catalogs for each language into a JSON map. The app looks up the right string without parsing comments, file locations or review metadata."
     >
@@ -131,8 +133,10 @@ export function Speed() {
   return (
     <MonoChapter
       id="speed"
-      label="07 / Performance"
+      label="Performance"
+      bridge="Extraction, updates and compilation run again for every language."
       title="A catalog on every build."
+      align="end"
       tone="graphite"
       lead={
         <>
@@ -142,7 +146,6 @@ export function Speed() {
         </>
       }
     >
-      <MonoPhotograph {...motion} />
       <MonoSpread layout="balanced">
         <div>
           <h3>Read the bytes</h3>
@@ -192,7 +195,8 @@ export function Conformance() {
   return (
     <MonoChapter
       id="conformance"
-      label="08 / Conformance"
+      label="Conformance"
+      bridge="A fast read only helps when it finds the structure the other tools wrote."
       title="The awkward files count, too."
       lead={
         <>
@@ -236,29 +240,35 @@ export function Fit() {
   return (
     <MonoChapter
       id="fit"
-      label="09 / Integration"
+      label="Integration"
+      bridge="Those files come from other tools, and Ferrocat is built to work beside them."
       title="Where Ferrocat fits."
-      tone="sheet"
+      align="end"
       lead="Keep the tools you use to extract strings and translate them. Ferrocat takes care of the files that travel between your codebase and your translators."
     >
-      <MonoTerms
-        prose
-        items={[
-          {
-            term: "Rust",
-            description: "Read, update and compile catalogs inside your own tooling.",
-          },
-          {
-            term: "Continuous integration",
-            description: "Run the CLI against the catalogs in a pull request before merging.",
-          },
-          {
-            term: "TypeScript",
-            description:
-              "Use the integration below to work with catalogs from TypeScript. Ferrocat itself ships as a Rust library and a CLI.",
-          },
-        ]}
-      />
+      <MonoAsides>
+        <MonoAside label="Rust" links={<Link to="/guide/getting-started">Start with Rust</Link>}>
+          <p>
+            Read, update and compile catalogs inside your own tooling. Start with the PO file for
+            one language.
+          </p>
+        </MonoAside>
+        <MonoAside
+          label="Continuous integration"
+          links={<Link to="/reference/api-overview#audit-catalogs">Audit checks</Link>}
+        >
+          <p>
+            Run the CLI against the catalogs in a pull request before merging. A nonzero exit status
+            fails the step.
+          </p>
+        </MonoAside>
+        <MonoAside label="TypeScript">
+          <p>
+            Use the integration below to work with catalogs from TypeScript. Ferrocat itself ships
+            as a Rust library and a CLI.
+          </p>
+        </MonoAside>
+      </MonoAsides>
       <MonoApplications engine="ferrocat" />
       <MonoCredit>
         {ferrocat.proof} Ferrocat continues pofile-ts, its archived TypeScript predecessor. Made by{" "}
