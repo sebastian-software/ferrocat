@@ -54,7 +54,7 @@ export function UpdateSpecimen() {
   const { stats } = update;
   return (
     <MonoWide>
-      <MonoFacing className="fc-facing">
+      <MonoFacing className="fc-facing" flow>
         <MonoSheet label="What the code says now" meta="SourceExtractedMessage">
           <ul className="fc-messages">
             {update.extracted.map((message) => (
@@ -129,8 +129,8 @@ export function StorageSpecimen() {
 
 const icuCaption = (
   <>
-    Real output of <code>compare_icu_messages()</code> for each German translation, generated from
-    the local Ferrocat code.
+    <code>compare_icu_messages()</code> checks each German translation against the structure of the
+    English source.
   </>
 );
 
@@ -149,7 +149,7 @@ export function IcuSpecimen() {
           onChange={setSelected}
         />
       </div>
-      <MonoFacing className="fc-facing">
+      <MonoFacing className="fc-facing" flow>
         <MonoSheet label="The message" meta="parse_icu()">
           <p className="fc-sub">English source</p>
           <p className="fc-message">

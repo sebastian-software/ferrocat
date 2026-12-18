@@ -19,9 +19,6 @@
 .fc-single.mono-facing {
   grid-template-columns: minmax(0, 1fr);
 }
-.fc-single.mono-facing::before {
-  display: none;
-}
 .fc-facing .mono-sheet,
 .fc-single .mono-sheet {
   min-width: 0;
