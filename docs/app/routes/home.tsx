@@ -6,10 +6,10 @@ import {
   MonoProductPage,
   type MonoProductPageProps,
 } from "ferramenta-family/monografie";
-import { opening, speed } from "ferramenta-family/photography/ferrocat";
+import { banner, opening, speed } from "ferramenta-family/photography/ferrocat";
 import { displayName, WORKSHOP } from "ferramenta-family/registry";
 
-import { ferrocat } from "../components/home-data";
+import { ferrocat, samples, speedTask } from "../components/home-data";
 import { Conformance, Fit, Review, Runtime, Speed } from "../components/home-engine";
 import { Audit, Catalogs, Explainer, Messages } from "../components/home-reading";
 import { rustVersion, version } from "../data/site.json";
@@ -28,11 +28,30 @@ export const handle = { layout: "bare" };
 
 const releaseLine = version.split(".").slice(0, 2).join(".");
 
+/* The opening figures, each from the generated homepage data and proven in its chapter.
+   The family keys figures by chapter, so each chapter gives one. */
+const { conformance } = samples;
+const merge = speedTask("merge");
+const msgmerge = merge.rows.find((row) => row.id === "msgmerge");
+if (!msgmerge) throw new Error("The speed data has no GNU msgmerge merge row.");
+const messages = samples.speed.measured.messages.toLocaleString("en-US");
+const figures = [
+  {
+    value: `${merge.ferrocatMs.toFixed(1)} ms`,
+    label: `to merge new strings into a German catalog of ${messages} messages; GNU msgmerge takes ${msgmerge.ratio.toFixed(2)}× as long`,
+    href: "#speed",
+  },
+  {
+    value: conformance.assertions.toLocaleString("en-US"),
+    label: `conformance checks passed in ${String(conformance.cases)} cases from polib, pofile, Babel, ICU and FormatJS`,
+    href: "#conformance",
+  },
+];
+
 const installation = {
   label: "Installation",
   bridge: "Your Rust tooling and your CI each start with one command.",
   title: "Start with one catalog.",
-  tone: "graphite",
   lead: (
     <>
       <p id="start">
@@ -69,6 +88,8 @@ export default function HomePage() {
       hero={{
         product: "ferrocat",
         photo: opening,
+        banner,
+        figures,
         instrumentLabel: opening.alt,
         kicker: `${ferrocat.what} · ${releaseLine} · Rust and CLI`,
         title: displayName(ferrocat),
@@ -83,6 +104,10 @@ export default function HomePage() {
       }}
       guide="/guide/getting-started"
       install={installation}
+      close={{
+        line: "Change the code. Keep the words your team chose.",
+        text: "The guides cover the first calls in Rust, the PO and FCL storage formats, runtime compilation and how Ferrocat works with Palamedes.",
+      }}
       links={
         <MonoActions>
           <a href="/reference/api-overview#audit-catalogs">Audit your catalogs</a>

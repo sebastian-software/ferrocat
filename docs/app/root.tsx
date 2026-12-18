@@ -57,6 +57,7 @@ export default function Root() {
       links={links}
       repository="https://github.com/sebastian-software/ferrocat"
       sections={sections}
+      start={{ href: "#install" }}
       homeClassName="fc-home"
       docsClassName="fc-docs"
       footer={

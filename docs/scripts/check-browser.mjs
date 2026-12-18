@@ -207,7 +207,7 @@ async function verifyHomepage(page, origin) {
 }
 async function verifyPhotographs(page) {
   const sources = await page
-    .locator(".mono-photograph, .mono-interlude img")
+    .locator(".mono-banner-photo, .mono-photograph, .mono-interlude img")
     .evaluateAll(async (images) =>
       Promise.all(
         images.map(async (image) => {
@@ -219,9 +219,23 @@ async function verifyPhotographs(page) {
     );
   assert.equal(sources.length, 6);
   assert.equal(new Set(sources).size, sources.length);
-  const opening = page.locator(".mono-hero-art img");
+  const opening = page.locator(".mono-banner img.mono-banner-photo");
   assert.equal(await opening.count(), 1);
   assert.equal(await opening.evaluate((image) => image.closest("a, button") === null), true);
+  assert.equal(await page.locator(".mono-banner .mono-banner-copy h1").count(), 1);
+  await verifyHeroFigures(page);
+}
+/** Every opening figure leads to the homepage chapter that proves it. */
+async function verifyHeroFigures(page) {
+  const targets = await page
+    .locator(".mono-hero-after ul.mono-hero-figures a")
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+  assert.ok(targets.length >= 2 && targets.length <= 4, "Expected two to four opening figures");
+  assert.equal(new Set(targets).size, targets.length, "Each figure leads to its own chapter");
+  for (const target of targets) {
+    assert.match(target ?? "", /^#[a-z-]+$/);
+    assert.equal(await page.locator(target).count(), 1, `Missing chapter ${target}`);
+  }
 }
 async function verifyCatalogStory(page) {
   await verifyPhotographs(page);

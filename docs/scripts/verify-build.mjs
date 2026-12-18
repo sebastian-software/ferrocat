@@ -69,6 +69,9 @@ async function verifyHomepage(html) {
   if (!html.includes('data-product="ferrocat"')) {
     throw new Error("The homepage opening should show Ferrocat's own instrument.");
   }
+  if (!/<div class="mono-banner"[^>]*data-source="banner"/.test(html)) {
+    throw new Error("The homepage should open on Ferrocat's banner, not the fallback photograph.");
+  }
 }
 
 function imageFile(image, width) {
@@ -79,16 +82,10 @@ function imageFile(image, width) {
     .find((entry) => entry.endsWith(` ${width}w`))
     ?.split(" ")[0];
 }
-async function verifyPhotographs(html) {
-  // Five chapter photographs and one interlude between the runtime and speed chapters.
-  const photographs = [
-    ...(html.match(/<img [^>]*class="mono-photograph"[^>]*>/g) ?? []),
-    ...(html.match(/(?<=<figure class="mono-interlude">)<img [^>]*>/g) ?? []),
-  ];
-  if (photographs.length !== 6) throw new Error("Expected six catalog photographs in static HTML.");
-  const assets = new Set();
-  for (const image of photographs) {
-    for (const width of [960, 2160]) {
+/** Adds each photograph's file at every width, refusing a missing or shared file. */
+function addPhotographFiles(assets, images, widths) {
+  for (const image of images) {
+    for (const width of widths) {
       const file = imageFile(image, width);
       if (!file?.startsWith("/assets/") || assets.has(file)) {
         throw new Error(`Missing or repeated ${width}px photograph: ${file}`);
@@ -96,6 +93,21 @@ async function verifyPhotographs(html) {
       assets.add(file);
     }
   }
+}
+async function verifyPhotographs(html) {
+  // The opening banner, four chapter photographs and one interlude between the
+  // runtime and speed chapters. The banner comes in its own 21:9 widths.
+  const banners = html.match(/<img [^>]*class="mono-banner-photo"[^>]*>/g) ?? [];
+  if (banners.length !== 1) throw new Error("Expected one opening banner in static HTML.");
+  const photographs = [
+    ...(html.match(/<img [^>]*class="mono-photograph"[^>]*>/g) ?? []),
+    ...(html.match(/(?<=<figure class="mono-interlude">)<img [^>]*>/g) ?? []),
+  ];
+  if (photographs.length !== 5)
+    throw new Error("Expected five catalog photographs in static HTML.");
+  const assets = new Set();
+  addPhotographFiles(assets, banners, [1280, 2880]);
+  addPhotographFiles(assets, photographs, [960, 2160]);
   await Promise.all([...assets].map((file) => access(new URL(file.slice(1), outputDirectory))));
 }
 
