@@ -3,6 +3,20 @@
 > Version 3.0.0 was published and then yanked; 2.2.0 superseded it without the
 > breaking change, so the 2.2.0 compare links below run backwards from 3.0.0.
 
+## [4.1.0](https://github.com/sebastian-software/ferrocat/compare/ferrocat-v4.0.1...ferrocat-v4.1.0) (2026-12-18)
+
+
+### Features
+
+* **docs:** follow a checkout translation from catalog update to release ([#405](https://github.com/sebastian-software/ferrocat/issues/405)) ([f220441](https://github.com/sebastian-software/ferrocat/commit/f220441d3c600ecc3c6585c9c84ef25807d938a2))
+* **docs:** highlight catalog examples with Ardo and keep link arrows attached ([#408](https://github.com/sebastian-software/ferrocat/issues/408)) ([e67b1a5](https://github.com/sebastian-software/ferrocat/commit/e67b1a591eb6243893da34603e0fdbb3f1052f16))
+
+
+### Bug Fixes
+
+* **docs:** put translator wording and Gettext examples first ([#409](https://github.com/sebastian-software/ferrocat/issues/409)) ([76a3bc1](https://github.com/sebastian-software/ferrocat/commit/76a3bc101ac3e718f59843dd3737ca24336bb717))
+* **docs:** verify both catalog image sizes and clarify stale translations ([#407](https://github.com/sebastian-software/ferrocat/issues/407)) ([db34bfe](https://github.com/sebastian-software/ferrocat/commit/db34bfe254b832e18f4bdf805bb984e2401d74e5))
+
 ## [4.0.1](https://github.com/sebastian-software/ferrocat/compare/ferrocat-v4.0.0...ferrocat-v4.0.1) (2026-12-07)
 
 
