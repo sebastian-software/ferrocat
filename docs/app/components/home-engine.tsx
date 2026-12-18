@@ -13,19 +13,14 @@ import { WORKSHOP } from "ferramenta-family/registry";
 
 import { rustVersion } from "../data/site.json";
 import { ReviewSpecimen, RuntimeSpecimen } from "./catalog-specimens";
-import { ferrocat, registryNote, samples, spelled } from "./home-data";
+import { ferrocat, registryNote, samples, speedTask, spelled } from "./home-data";
 import { SpeedComparison } from "./speed-comparison";
 
 /* The homepage's engine chapters: review, runtime, speed, conformance and fit. */
 
 const { conformance, speed } = samples;
-function requireSpeedTask(id: "merge" | "parse") {
-  const found = speed.tasks.find((entry) => entry.id === id);
-  if (!found) throw new Error(`The speed data has no ${id} task.`);
-  return found;
-}
-const parseTask = requireSpeedTask("parse");
-const mergeTask = requireSpeedTask("merge");
+const parseTask = speedTask("parse");
+const mergeTask = speedTask("merge");
 const capitalized = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 const measuredOn = new Date(`${speed.measured.date}T00:00:00Z`).toLocaleDateString("en-US", {
   year: "numeric",
@@ -169,7 +164,7 @@ export function Speed() {
       bridge="Extraction, updates and compilation run again for every language."
       title="A catalog on every build."
       align="end"
-      tone="graphite"
+      tone="steel"
       lead={
         <>
           <p>
