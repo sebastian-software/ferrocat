@@ -129,8 +129,8 @@ export function StorageSpecimen() {
 
 const icuCaption = (
   <>
-    Real output of <code>compare_icu_messages()</code> for each German translation, generated from
-    the local Ferrocat code.
+    <code>compare_icu_messages()</code> checks each German translation against the structure of the
+    English source.
   </>
 );
 

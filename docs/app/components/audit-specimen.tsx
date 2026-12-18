@@ -50,7 +50,7 @@ export function AuditSpecimen() {
         </MonoSheet>
       </MonoFacing>
       <MonoCaption>
-        Saved runs of the Rust command-line tool against an English source with the same two
+        The command-line tool checks each German catalog against an English source with the same two
         messages.
       </MonoCaption>
       <AuditDetails json={current.json} />
