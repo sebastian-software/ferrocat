@@ -29,7 +29,7 @@ export function AuditSpecimen() {
           onChange={setSelected}
         />
       </div>
-      <MonoFacing className="fc-facing" aria-live="polite">
+      <MonoFacing className="fc-facing" aria-live="polite" flow>
         <MonoSheet label="The German catalog" meta={`${current.id}.po`}>
           <FileLines text={current.target} />
         </MonoSheet>
