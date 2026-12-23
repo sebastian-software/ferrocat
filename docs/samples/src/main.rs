@@ -123,10 +123,32 @@ fn catalog_update() -> Result<Value> {
             .with_now(TODAY),
     )?;
     let stats = &result.stats;
+
+    // The same update on FCL, where every message is one line.
+    let to_fcl = |content: &str| {
+        convert_catalog(
+            ConvertCatalogOptions::new(
+                content,
+                SOURCE_LOCALE,
+                CatalogMode::IcuPo,
+                CatalogMode::IcuFcl,
+            )
+            .with_locale(LOCALE),
+        )
+        .map(|converted| converted.content)
+    };
+    let fcl_before = to_fcl(&before)?;
+    let fcl_after = update(
+        CatalogMode::IcuFcl,
+        &fcl_before,
+        vec![greeting(), pay_now(), cart()],
+    )?;
     Ok(json!({
         "before": before,
         "extracted": extracted_now,
         "after": result.content,
+        "fclBefore": fcl_before,
+        "fclAfter": fcl_after,
         "stats": {
             "total": stats.total,
             "added": stats.added,
@@ -240,11 +262,30 @@ fn review() -> Result<Value> {
         &CatalogReviewOptions::new(SOURCE_LOCALE).with_details(true),
     )?;
     let locale = &report.locales[0];
+
+    // The same entry as PO, and the catalog after the next update: the
+    // correction stays, the outdated machine metadata goes.
+    let po = convert_catalog(
+        ConvertCatalogOptions::new(
+            &before,
+            SOURCE_LOCALE,
+            CatalogMode::IcuFcl,
+            CatalogMode::IcuPo,
+        )
+        .with_locale(LOCALE),
+    )?;
+    let next = update(CatalogMode::IcuFcl, &after, vec![pay_now()])?;
+    assert!(
+        next.contains(corrected) && !next.contains("lock="),
+        "the next update keeps the correction and drops the stale lock"
+    );
     Ok(json!({
         "machine": machine,
         "corrected": corrected,
         "before": before,
         "after": after,
+        "next": next,
+        "po": po.content,
         "summary": serde_json::to_value(&report.summary)?,
         "translations": serde_json::to_value(&locale.translations)?,
         "machineTranslation": serde_json::to_value(&locale.machine_translation)?,

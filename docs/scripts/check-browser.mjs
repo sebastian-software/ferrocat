@@ -148,17 +148,21 @@ async function verifyAudit(page, origin) {
   assert.doesNotMatch(await example.textContent(), /catalog.empty_translation/);
   await choices.getByRole("button", { name: "One translation missing", exact: true }).click();
   await example.getByText("Exit status 1: the release check fails.", { exact: true }).waitFor();
-  await example.locator("summary").click();
-  assert.match(await example.textContent(), /Pay now/);
-  await example.locator("summary").click();
+  await example.getByRole("button", { name: "View the JSON report", exact: true }).click();
+  const report = example.getByRole("dialog", { name: "The same audit as JSON" });
+  assert.match(await report.textContent(), /catalog\.empty_translation/);
+  await report.getByRole("button", { name: /^Close/ }).click();
+  await report.waitFor({ state: "hidden" });
 }
 async function verifySampleColors(page) {
   for (const selector of [
     "#overview .fc-file",
-    "#catalogs .fc-file",
-    "#messages .fc-message",
+    "#mono-panel-storage [data-lang=fcl]",
+    "#mono-panel-catalogs [data-lang=po]",
+    "#mono-panel-messages .fc-message",
+    "#mono-panel-provenance [data-lang=fcl]",
+    "#mono-panel-runtime [data-lang=json]",
     "#audit .fc-command",
-    "#runtime [data-lang=json]",
   ]) {
     const colors = await page
       .locator(selector)
@@ -168,14 +172,26 @@ async function verifySampleColors(page) {
     assert(colors > 1, `Missing syntax colors for ${selector}`);
   }
   const keywords = await page
-    .locator("#catalogs .fc-file span[style]")
+    .locator("#mono-panel-catalogs [data-lang=po] span[style]")
     .evaluateAll((tokens) =>
       tokens
         .filter((token) => ["msgctxt", "msgid", "msgstr"].includes(token.textContent))
         .map((token) => getComputedStyle(token).color),
     );
   assert.equal(new Set(keywords).size, 3, "Context, source and translation need distinct colors");
-  assert.doesNotMatch(await page.locator("main").textContent(), /%FCL2|de\.fcl/);
+}
+
+/** The dark surface must not swallow the header's controls. */
+async function verifyHeaderContrast(page) {
+  for (const selector of [selectors.homeMenu, selectors.search]) {
+    const channels = await page
+      .locator(selector)
+      .evaluate((button) => getComputedStyle(button).color.match(/\d+/g).slice(0, 3).map(Number));
+    assert(
+      channels.every((channel) => channel > 180),
+      `${selector} is dark on the dark header: ${channels}`,
+    );
+  }
 }
 
 async function verifyLinkArrows(page) {
@@ -200,6 +216,8 @@ async function verifyHomepage(page, origin) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(new URL("/", origin).href, { waitUntil: "load" });
   await verifySampleColors(page);
+  await verifyHeaderContrast(page);
+  await verifyWorkbench(page, origin);
   await verifyHomepageToggles(page);
   await verifyCatalogStory(page);
   await verifyHomepageChart(page);
@@ -217,7 +235,7 @@ async function verifyPhotographs(page) {
         }),
       ),
     );
-  assert.equal(sources.length, 6);
+  assert.equal(sources.length, 7);
   assert.equal(new Set(sources).size, sources.length);
   const opening = page.locator(".mono-banner img.mono-banner-photo");
   assert.equal(await opening.count(), 1);
@@ -240,13 +258,12 @@ async function verifyHeroFigures(page) {
 async function verifyCatalogStory(page) {
   await verifyPhotographs(page);
   const review = page.locator("#review");
-  await review.getByRole("button", { name: "Reviewed", exact: true }).click();
-  assert.equal(await review.locator(".mono-sheet").count(), 1);
-  assert.match(await review.locator(".mono-sheet").textContent(), /Zahlungspflichtig bestellen/);
-  const runtime = page.locator("#runtime");
-  await runtime.getByRole("button", { name: "JSON", exact: true }).click();
-  assert.equal(await runtime.locator(".mono-sheet").count(), 1);
-  assert.match(await runtime.locator(".mono-sheet").textContent(), /missing/);
+  assert.match(await review.textContent(), /Zahlungspflichtig bestellen/);
+  assert.equal(await review.locator(".fc-file").filter({ hasText: "lock=" }).count(), 2);
+  await review.getByRole("button", { name: "The next catalog update", exact: true }).click();
+  const updated = review.locator(".fc-file").last();
+  assert.match(await updated.textContent(), /Zahlungspflichtig bestellen/);
+  assert.doesNotMatch(await updated.textContent(), /lock=|ai=/);
   const install = page.locator("#install");
   await install.getByRole("button", { name: "Rust", exact: true }).click();
   assert.equal(await install.locator(".mono-command code").textContent(), "cargo add ferrocat");
@@ -264,26 +281,46 @@ async function verifyFirstOptions(page) {
     throw new Error(`A homepage switch opens past its first option: ${JSON.stringify(opening)}`);
   }
 }
+/** Each workbench tab opens its own panel, by click and from its published anchor. */
+async function verifyWorkbench(page, origin) {
+  const visible = page.locator("[id^=mono-panel-]:visible");
+  for (const id of ["storage", "catalogs", "messages", "provenance", "runtime"]) {
+    await page.goto(new URL(`/#${id}`, origin).href, { waitUntil: "load" });
+    await page.locator(`#mono-panel-${id}`).waitFor();
+    assert.equal(await visible.count(), 1, `#${id} opens more than its own panel`);
+  }
+  assert.match(await page.locator("#mono-panel-runtime").textContent(), /"missing"/);
+  await page.locator("#storage").click();
+  const changed = page.locator("#mono-panel-storage li[data-changed]");
+  assert.equal(await changed.count(), 3, "The update changes one line and adds another");
+}
 async function verifyHomepageToggles(page) {
   await verifyFirstOptions(page);
-  const messages = page.locator("#messages");
+  await page.locator("#messages").click();
+  const messages = page.locator("#mono-panel-messages");
   await messages.getByRole("button", { name: "Structure kept", exact: true }).click();
   await messages.getByText("No diagnostics.", { exact: false }).waitFor();
   await messages.getByRole("button", { name: "Placeholder translated", exact: true }).click();
   await messages.getByText("icu.missing_argument", { exact: true }).waitFor();
-  const catalogs = page.locator("#catalogs");
+  await page.locator("#catalogs").click();
+  const catalogs = page.locator("#mono-panel-catalogs");
+  const po = catalogs.locator("[data-lang=po]");
   await catalogs.getByRole("button", { name: "Greeting", exact: true }).click();
-  assert.match(await catalogs.locator(".fc-file").textContent(), /Hallo \{name\}/);
+  assert.match(await po.textContent(), /Hallo \{name\}/);
   await catalogs.getByRole("button", { name: "Cart", exact: true }).click();
-  assert.match(await catalogs.locator(".fc-file").textContent(), /im Warenkorb/);
+  assert.match(await po.textContent(), /im Warenkorb/);
 }
 async function verifyHomepageChart(page) {
   const chart = page.locator("#speed");
   await chart.getByRole("button", { name: "Read a catalog", exact: true }).click();
-  const bar = chart.locator(".mono-bars li").nth(1);
-  await bar.focus();
-  await chart.locator(".mono-tip[data-show]").waitFor();
-  assert.match(await chart.locator(".mono-tip").textContent(), /as long as Ferrocat/);
+  const rows = chart.getByRole("list", { name: /reading a catalog/ }).getByRole("listitem");
+  assert.match(await rows.first().textContent(), /Ferrocat.*1\.00×/);
+  assert.equal(await rows.count(), 5);
+  await chart.getByRole("button", { name: "All figures", exact: true }).click();
+  const figures = chart.getByRole("dialog", { name: "Every tool, every task" });
+  assert.equal(await figures.locator("tbody tr").count(), 18);
+  await page.keyboard.press("Escape");
+  await figures.waitFor({ state: "hidden" });
   assert.doesNotMatch(await chart.textContent(), /NaN|Infinity/);
 }
 async function verifyHomepageMenu(page, origin) {
@@ -292,6 +329,7 @@ async function verifyHomepageMenu(page, origin) {
   const button = page.locator(selectors.homeMenu);
   await button.click();
   await page.locator(selectors.nav).getByRole("link", { name: "Guide", exact: true }).waitFor();
+  await verifyAccessibility(page, "The open homepage menu", { name: "phone" });
   await page.keyboard.press("Escape");
   assert.equal(await button.getAttribute("aria-expanded"), "false", "The menu did not close");
   assert(

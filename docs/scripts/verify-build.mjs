@@ -43,10 +43,13 @@ console.log(
   `Verified ${expectedPages.length} pages and ${linkCount} internal links and fragments.`,
 );
 
-/** The homepage reads on the Monografie page and keeps its published anchors. */
+/**
+ * The homepage wears the Foundry surface and keeps its published anchors. The
+ * surface's class is generated; verifyDocsPages() checks that no other page has it.
+ */
 async function verifyHomepage(html) {
-  if (!html.includes('class="mono fc-home"')) {
-    throw new Error("The homepage should use the Monografie page.");
+  if (!/class="mono [\w-]+ fc-home"/.test(html)) {
+    throw new Error("The homepage should use the Monografie page on the Foundry surface.");
   }
   for (const id of [
     "overview",
@@ -58,6 +61,10 @@ async function verifyHomepage(html) {
     "speed",
     "conformance",
     "fit",
+    "capabilities",
+    "storage",
+    "provenance",
+    "work",
     "install",
     "start",
   ]) {
@@ -95,16 +102,16 @@ function addPhotographFiles(assets, images, widths) {
   }
 }
 async function verifyPhotographs(html) {
-  // The opening banner, four chapter photographs and one interlude between the
-  // runtime and speed chapters. The banner comes in its own 21:9 widths.
+  // The opening banner, four chapter photographs, the opening photograph in the
+  // closing band and one interlude before the speed chapter. The banner comes in
+  // its own 21:9 widths.
   const banners = html.match(/<img [^>]*class="mono-banner-photo"[^>]*>/g) ?? [];
   if (banners.length !== 1) throw new Error("Expected one opening banner in static HTML.");
   const photographs = [
     ...(html.match(/<img [^>]*class="mono-photograph"[^>]*>/g) ?? []),
     ...(html.match(/(?<=<figure class="mono-interlude">)<img [^>]*>/g) ?? []),
   ];
-  if (photographs.length !== 5)
-    throw new Error("Expected five catalog photographs in static HTML.");
+  if (photographs.length !== 6) throw new Error("Expected six catalog photographs in static HTML.");
   const assets = new Set();
   addPhotographFiles(assets, banners, [1280, 2880]);
   addPhotographFiles(assets, photographs, [960, 2160]);
