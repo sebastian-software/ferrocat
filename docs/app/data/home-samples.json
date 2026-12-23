@@ -64,6 +64,8 @@
       "invalid": 0,
       "stale": 1
     },
+    "next": "%FCL2\tsource=en\tlocale=de\torder=collated\nPay now\tscheckout\tZahlungspflichtig bestellen\tr=src/Checkout.tsx#PayButton\tc=Primary checkout button\n",
+    "po": "msgid \"\"\nmsgstr \"\"\n\"Content-Transfer-Encoding: 8bit\\n\"\n\"Content-Type: text/plain; charset=utf-8\\n\"\n\"Language: de\\n\"\n\"MIME-Version: 1.0\\n\"\n\"X-Generator: ferrocat\\n\"\n\n#. Primary checkout button\n#@ lock: MJvtg6ldT1tuIn1smwSDEg\n#@ ai: example/mt:0.92\n#: src/Checkout.tsx#PayButton\nmsgctxt \"checkout\"\nmsgid \"Pay now\"\nmsgstr \"Jetzt bezahlen\"\n",
     "summary": {
       "machine_translation_absent": 0,
       "machine_translation_current": 0,
@@ -136,6 +138,8 @@
         "origin": "src/Cart.tsx#CartSummary"
       }
     ],
+    "fclAfter": "%FCL2\tsource=en\tlocale=de\torder=collated\n{count, plural, one {# item} other {# items}} in your cart\tn\t\tr=src/Cart.tsx#CartSummary\nContinue shopping\tn\tWeiter einkaufen\tr=src/Cart.tsx#CartSummary\to=2026-11-07\nHello {name}\tn\tHallo {name}\tr=src/Header.tsx#Greeting\tc=Shown after sign-in\nPay now\tscheckout\tJetzt bezahlen\tr=src/Checkout.tsx#PayButton\tc=Primary checkout button\n",
+    "fclBefore": "%FCL2\tsource=en\tlocale=de\torder=collated\nContinue shopping\tn\tWeiter einkaufen\tr=src/Cart.tsx#CartSummary\nHello {name}\tn\tHallo {name}\tr=src/Header.tsx#Greeting\tc=Shown after sign-in\nPay now\tscheckout\tJetzt bezahlen\tr=src/Checkout.tsx#PayButton\tc=Primary checkout button\n",
     "stats": { "added": 1, "changed": 0, "obsoleteMarked": 1, "total": 4, "unchanged": 2 }
   },
   "conformance": {
@@ -162,6 +166,7 @@
       "messages": 10000
     },
     "borrowedParse": { "mibPerSec": 1218, "ms": 1.5 },
+    "catalogOrderUpdateMibPerSec": 204,
     "tasks": [
       {
         "id": "parse",
@@ -173,6 +178,9 @@
             "label": "gettext-parser",
             "tool": "gettext-parser@10.0.0",
             "adjusted": false,
+            "tableOnly": false,
+            "mibPerSec": 24.6,
+            "ms": 73.8,
             "ratio": 32.42
           },
           {
@@ -180,6 +188,9 @@
             "label": "gettext/gettext",
             "tool": "gettext/gettext@5.7.3",
             "adjusted": false,
+            "tableOnly": false,
+            "mibPerSec": 56.3,
+            "ms": 32.4,
             "ratio": 14.17
           },
           {
@@ -187,7 +198,30 @@
             "label": "polib",
             "tool": "polib@1.2.0",
             "adjusted": false,
+            "tableOnly": false,
+            "mibPerSec": 21.9,
+            "ms": 83.6,
             "ratio": 36.49
+          },
+          {
+            "id": "pofile-ts",
+            "label": "pofile-ts",
+            "tool": "pofile-ts@4.0.3",
+            "adjusted": false,
+            "tableOnly": false,
+            "mibPerSec": 155.5,
+            "ms": 11.7,
+            "ratio": 5.13
+          },
+          {
+            "id": "pofile",
+            "label": "pofile",
+            "tool": "pofile@1.1.4",
+            "adjusted": false,
+            "tableOnly": true,
+            "mibPerSec": 2.4,
+            "ms": 757,
+            "ratio": 332.91
           }
         ]
       },
@@ -201,6 +235,9 @@
             "label": "GNU msgmerge",
             "tool": "msgmerge (GNU gettext-tools) 1.0",
             "adjusted": true,
+            "tableOnly": false,
+            "mibPerSec": 4.8,
+            "ms": 395.3,
             "ratio": 86.13
           },
           {
@@ -208,6 +245,9 @@
             "label": "polib",
             "tool": "polib@1.2.0",
             "adjusted": false,
+            "tableOnly": false,
+            "mibPerSec": 7.2,
+            "ms": 255.9,
             "ratio": 56.77
           },
           {
@@ -215,7 +255,87 @@
             "label": "gettext/gettext",
             "tool": "gettext/gettext@5.7.3",
             "adjusted": false,
+            "tableOnly": false,
+            "mibPerSec": 16.6,
+            "ms": 128.8,
             "ratio": 24.38
+          },
+          {
+            "id": "pofile-ts",
+            "label": "pofile-ts",
+            "tool": "pofile-ts@4.0.3",
+            "adjusted": false,
+            "tableOnly": false,
+            "mibPerSec": 43.1,
+            "ms": 43.5,
+            "ratio": 9.5
+          },
+          {
+            "id": "pofile",
+            "label": "pofile",
+            "tool": "pofile@1.1.4",
+            "adjusted": false,
+            "tableOnly": true,
+            "mibPerSec": 0.7,
+            "ms": 2546.1,
+            "ratio": 556.22
+          }
+        ]
+      },
+      {
+        "id": "update",
+        "ferrocatMibPerSec": 185,
+        "ferrocatMs": 10.7,
+        "rows": [
+          {
+            "id": "msgmerge",
+            "label": "GNU msgmerge",
+            "tool": "msgmerge (GNU gettext-tools) 1.0",
+            "adjusted": true,
+            "tableOnly": false,
+            "mibPerSec": 4.7,
+            "ms": 398.2,
+            "ratio": 39.23
+          },
+          {
+            "id": "polib",
+            "label": "polib",
+            "tool": "polib@1.2.0",
+            "adjusted": false,
+            "tableOnly": false,
+            "mibPerSec": 7.2,
+            "ms": 256.4,
+            "ratio": 25.72
+          },
+          {
+            "id": "babel",
+            "label": "Babel",
+            "tool": "babel@2.18.0",
+            "adjusted": false,
+            "tableOnly": false,
+            "mibPerSec": 8.1,
+            "ms": 255.2,
+            "ratio": 22.94
+          },
+          {
+            "id": "pofile-ts",
+            "label": "pofile-ts",
+            "tool": "pofile-ts@4.0.3",
+            "adjusted": false,
+            "tableOnly": false,
+            "mibPerSec": 43.4,
+            "ms": 43.2,
+            "ratio": 4.27
+          },
+          {
+            "id": "pofile",
+            "label": "pofile",
+            "tool": "pofile@1.1.4",
+            "adjusted": false,
+            "tableOnly": true,
+            "mibPerSec": 0.7,
+            "ms": 2514.7,
+            "ratio": 248.38
           }
         ]
       }

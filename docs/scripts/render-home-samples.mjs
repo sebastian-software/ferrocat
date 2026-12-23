@@ -66,7 +66,10 @@ assert.equal(conformance.failed, 0, "The conformance harness reports failing cas
 const reports = {
   official: await readJson("../../benchmark/results/gettext-official-v1-1aee601.json"),
   workflows: await readJson("../../benchmark/results/gettext-workflows-ecosystem-v1-1aee601.json"),
+  catalogOrder: await readJson("../../benchmark/results/catalog-order-default-v1-1aee601.json"),
 };
+const pofileTs = { implementation: "pofile-ts", label: "pofile-ts" };
+const pofile = { implementation: "pofile", label: "pofile", tableOnly: true };
 const tasks = [
   {
     id: "parse",
@@ -76,6 +79,8 @@ const tasks = [
       { report: "official", implementation: "gettext-parser", label: "gettext-parser" },
       { report: "official", implementation: "php-gettext", label: "gettext/gettext" },
       { report: "official", implementation: "polib", label: "polib" },
+      { report: "official", ...pofileTs },
+      { report: "official", ...pofile },
     ],
   },
   {
@@ -86,6 +91,20 @@ const tasks = [
       { report: "workflows", implementation: "msgmerge", label: "GNU msgmerge" },
       { report: "workflows", implementation: "polib", label: "polib" },
       { report: "official", implementation: "php-gettext", label: "gettext/gettext" },
+      { report: "workflows", ...pofileTs },
+      { report: "workflows", ...pofile },
+    ],
+  },
+  {
+    id: "update",
+    group: "po-update/gettext-ui-de-10000",
+    ferrocat: { report: "workflows", implementation: "ferrocat" },
+    comparators: [
+      { report: "workflows", implementation: "msgmerge", label: "GNU msgmerge" },
+      { report: "workflows", implementation: "polib", label: "polib" },
+      { report: "workflows", implementation: "babel", label: "Babel" },
+      { report: "workflows", ...pofileTs },
+      { report: "workflows", ...pofile },
     ],
   },
 ];
@@ -104,6 +123,7 @@ function scenario(source, group, implementation) {
   return { tool: entry.tool_version, throughput, medianMs, adjusted };
 }
 const borrowedParse = scenario("official", tasks[0].group, "ferrocat-borrowed");
+const catalogOrderUpdate = scenario("catalogOrder", "po-update/gettext-ui-de-10000", "ferrocat");
 const speed = {
   measured: {
     date: reports.official.generated_at.slice(0, 10),
@@ -116,6 +136,8 @@ const speed = {
     mibPerSec: Math.round(borrowedParse.throughput),
     ms: Number(borrowedParse.medianMs.toFixed(1)),
   },
+  // The results page quotes the full update from this separate report.
+  catalogOrderUpdateMibPerSec: Math.round(catalogOrderUpdate.throughput),
   tasks: tasks.map((task) => {
     const baseline = scenario(task.ferrocat.report, task.group, task.ferrocat.implementation);
     return {
@@ -130,6 +152,10 @@ const speed = {
           label: comparator.label,
           tool: other.tool,
           adjusted: other.adjusted,
+          // Listed in the full table; its bar would flatten the others.
+          tableOnly: comparator.tableOnly ?? false,
+          mibPerSec: Number(other.throughput.toFixed(1)),
+          ms: Number(other.medianMs.toFixed(1)),
           ratio: Number((own.throughput / other.throughput).toFixed(2)),
         };
       }),

@@ -2,25 +2,26 @@ import type { ArdoMetaFunction } from "ardo/runtime";
 
 import {
   MonoActions,
+  MonoHeroInstall,
   MonoInterlude,
   MonoProductPage,
   type MonoProductPageProps,
 } from "ferramenta-family/monografie";
 import { banner, opening, speed } from "ferramenta-family/photography/ferrocat";
-import { displayName, WORKSHOP } from "ferramenta-family/registry";
+import { displayName } from "ferramenta-family/registry";
 
 import { ferrocat, samples, speedTask } from "../components/home-data";
-import { Conformance, Fit, Review, Runtime, Speed } from "../components/home-engine";
-import { Audit, Catalogs, Explainer, Messages } from "../components/home-reading";
+import { Conformance, Finale, Fit, Speed } from "../components/home-engine";
+import { Audit, Capabilities, Explainer, Formats, Review } from "../components/home-reading";
 import { rustVersion, version } from "../data/site.json";
 
 // oxlint-disable-next-line react/only-export-components -- Ardo reads route metadata.
 export const meta: ArdoMetaFunction = () => [
-  { title: "Ferrocat — Translation catalogs, ready to ship" },
+  { title: "Ferrocat — The translation catalog engine for Git and AI" },
   {
     name: "description",
     content:
-      "A Rust engine for translation catalogs: update PO, ICU and FCL catalogs as the code changes, check every translation, keep human corrections visible and compile what your application loads.",
+      "A Rust engine for translation catalogs in Gettext PO, ICU MessageFormat and line-based FCL2: merge them fast, keep Git diffs small, detect human edits to machine translations and audit every release.",
   },
 ];
 // oxlint-disable-next-line react/only-export-components -- Ardo reads the route layout.
@@ -30,15 +31,19 @@ const releaseLine = version.split(".").slice(0, 2).join(".");
 
 /* The opening figures, each from the generated homepage data and proven in its chapter.
    The family keys figures by chapter, so each chapter gives one. */
-const { conformance } = samples;
+const { conformance, storage } = samples;
 const merge = speedTask("merge");
 const msgmerge = merge.rows.find((row) => row.id === "msgmerge");
 if (!msgmerge) throw new Error("The speed data has no GNU msgmerge merge row.");
 const messages = samples.speed.measured.messages.toLocaleString("en-US");
+const mergeTime = `${merge.ferrocatMs.toFixed(1)} ms`;
+const msgmergeRatio = `${String(Math.round(msgmerge.ratio))}×`;
+/* One line per message after the FCL2 header. */
+const linesPerMessage = (storage.fcl.trimEnd().split("\n").length - 1) / storage.messages;
 const figures = [
   {
-    value: `${merge.ferrocatMs.toFixed(1)} ms`,
-    label: `to merge new strings into a German catalog of ${messages} messages; GNU msgmerge takes ${msgmerge.ratio.toFixed(2)}× as long`,
+    value: mergeTime,
+    label: `to merge new strings into a catalog of ${messages} messages; GNU msgmerge takes ${String(Math.round(msgmerge.ms))} ms`,
     href: "#speed",
   },
   {
@@ -46,11 +51,15 @@ const figures = [
     label: `conformance checks passed in ${String(conformance.cases)} cases from polib, pofile, Babel, ICU and FormatJS`,
     href: "#conformance",
   },
+  {
+    value: `${String(linesPerMessage)} line`,
+    label: "per message in FCL2, so a changed translation is a one-line diff",
+    href: "#storage",
+  },
 ];
 
 const installation = {
   label: "Installation",
-  bridge: "Your Rust tooling and your CI each start with one command.",
   title: "Start with one catalog.",
   lead: (
     <>
@@ -93,41 +102,45 @@ export default function HomePage() {
         instrumentLabel: opening.alt,
         kicker: `${ferrocat.what} · ${releaseLine} · Rust and CLI`,
         title: displayName(ferrocat),
-        subtitle: "Keep the words your team chose.",
+        subtitle: "The translation catalog engine for Git and AI.",
         pitch: (
           <>
-            Your translator found just the right words for the checkout button. Ferrocat can store a
-            fingerprint of each machine translation. When a reviewer improves one, your next update
-            can spot the edit and keep it. <a href="#review">Try the fingerprint check&nbsp;↓</a>
+            <p>
+              Native Rust for Gettext PO, ICU MessageFormat and line-based FCL2. It merges new
+              strings {msgmergeRatio} faster than GNU msgmerge in our benchmark, and shows when a
+              reviewer has edited a machine translation.
+            </p>
+            <MonoHeroInstall
+              commands={installation.commands.map(({ value, label, command }) => ({
+                id: value,
+                label,
+                command,
+              }))}
+            />
           </>
         ),
       }}
       guide="/guide/getting-started"
       install={installation}
-      close={{
-        line: "Change the code. Keep the words your team chose.",
-        text: "The guides cover the first calls in Rust, the PO and FCL storage formats, runtime compilation and how Ferrocat works with Palamedes.",
-      }}
+      finale={<Finale />}
       links={
         <MonoActions>
           <a href="/reference/api-overview#audit-catalogs">Audit your catalogs</a>
           <a href="/guide/getting-started">Start with Rust</a>
           <a href="https://docs.rs/ferrocat">API reference</a>
           <a href={ferrocat.repo}>GitHub&nbsp;↗</a>
-          <a href={WORKSHOP.consulting}>Integration and support&nbsp;↗</a>
         </MonoActions>
       }
     >
       <Explainer />
-      <Catalogs />
-      <Messages />
-      <Review />
-      <Audit />
-      <Runtime />
+      <Capabilities />
       <MonoInterlude {...speed} />
       <Speed />
       <Conformance />
       <Fit />
+      <Formats />
+      <Review />
+      <Audit />
     </MonoProductPage>
   );
 }

@@ -120,18 +120,20 @@ configuration. Its CI checks remain the source of executable validation.
 by `benchmark/setup.sh` alongside the Python and PHP adapters; it is neither built
 nor linted by the repository's gate.
 
-The homepage uses the Monografie page system from
-`ferramenta-family/monografie` (`monografie.css`), pinned in
-`docs/package.json`. Every page wears `MonoHeader` through Ardo's header slot and
-`MonoFooter` outside its main landmark; documentation pages keep the Ferra
-reading layout from `ferramenta-family/ferra` (`ferra.css`, `ferra-ardo.css`),
-with Ardo's drawer and search as header actions. Shared visual changes belong in
-the family package and its kit. The site styles only its own homepage specimens
-and shell seams, in CSS files beside their components under
-`docs/app/components/`, every selector scoped to an `fc-` class; the build
-checks that. Sibling names, relationships and links come from the family
-registry. Keep the family pin in `docs/package.json` and `mdtheme.yaml` aligned,
-and regenerate their outputs when adopting a registry change.
+Every page uses the Monografie page system from `ferramenta-family`, pinned in
+`docs/package.json`. Its Ardo shell provides the header, footer, search and the
+light documentation layout. The homepage alone wears the dark Foundry surface
+(`homeTheme="foundry"` in `docs/app/root.tsx`) and is built from the shared
+Foundry components: the capability grid, race chart, layer stack, workbench,
+dialogs and the light closing band. The package ships TypeScript and Vanilla
+Extract sources, which Ardo compiles. Shared visual changes belong in the family
+package and its kit. The site styles only its own homepage specimens and shell
+seams, in CSS files beside their components under `docs/app/components/`, every
+selector scoped to an `fc-` class; the build checks that. Code specimens use
+`foundryTheme` from `ferramenta-family/syntax`. Sibling names, relationships and
+links come from the family registry. Keep the family pin in `docs/package.json`
+and `mdtheme.yaml` aligned, and regenerate their outputs when adopting a registry
+change.
 
 Every homepage specimen is real output, generated and never edited by hand:
 
@@ -146,7 +148,7 @@ Every homepage specimen is real output, generated and never edited by hand:
 `pnpm sample:write` refreshes both files; `pnpm sample:check` fails when either
 no longer matches. Rust CI runs the check, while the docs job reviews every page
 at eight widths, runs accessibility checks and exercises navigation, search, the
-homepage's toggles, chart and menu, and the examples.
+homepage's workbench, toggles, chart, dialogs and menu, and the examples.
 The browser check saves review captures in the system temporary directory under `ferrocat-review/`.
 
 ADRs live under `docs/app/routes/architecture/adr/` as MDX files with

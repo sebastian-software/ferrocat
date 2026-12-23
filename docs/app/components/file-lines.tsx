@@ -1,6 +1,8 @@
+import type { CSSProperties } from "ardo/react";
+
 import examples from "../data/home-code.json";
 
-type Language = "icu-message" | "json" | "po" | "shellscript";
+type Language = "fcl" | "icu-message" | "json" | "po" | "shellscript";
 
 function highlighted(text: string, language: Language) {
   const example = examples.find((entry) => entry.language === language && entry.text === text);
@@ -14,6 +16,10 @@ function CodeLine({ html }: { html: string }) {
   return <code dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
+/** Tabs separate FCL fields. The stylesheet gives each one a visible width. */
+const withFieldGaps = (html: string) =>
+  html.replaceAll("\t", '<span class="fc-field-gap">\t</span>');
+
 export function SampleCode({
   text,
   language = "icu-message",
@@ -24,14 +30,37 @@ export function SampleCode({
   return <CodeLine html={highlighted(text, language).join("\n")} />;
 }
 
-export function FileLines({ text, language = "po" }: { text: string; language?: "json" | "po" }) {
+export type FileLinesProps = {
+  text: string;
+  language?: "fcl" | "json" | "po";
+  /** Start after the PO header entry; the line numbers stay those of the file. */
+  skipHeader?: boolean;
+  /** The other version of the file. Lines it does not contain are marked as changed. */
+  comparedWith?: string;
+};
+
+export function FileLines({
+  text,
+  language = "po",
+  skipHeader = false,
+  comparedWith,
+}: FileLinesProps) {
+  const source = text.split("\n");
+  const known = comparedWith === undefined ? undefined : new Set(comparedWith.split("\n"));
+  const skipped = skipHeader ? source.indexOf("") + 1 : 0;
+  const counter: CSSProperties = { counterReset: `fc-line ${String(skipped)}` };
   return (
-    <ol className="fc-file" data-lang={language}>
-      {highlighted(text, language).map((line, index) => (
-        <li key={`${String(index)}:${line}`}>
-          <CodeLine html={line} />
-        </li>
-      ))}
+    <ol className="fc-file" data-lang={language} style={counter}>
+      {highlighted(text, language)
+        .slice(skipped)
+        .map((line, index) => (
+          <li
+            key={`${String(index)}:${line}`}
+            data-changed={known?.has(source[index + skipped] ?? "") === false ? "" : undefined}
+          >
+            <CodeLine html={language === "fcl" ? withFieldGaps(line) : line} />
+          </li>
+        ))}
     </ol>
   );
 }
