@@ -1,22 +1,6 @@
 /* The homepage's catalog specimens on the Foundry surface. Scoped with fc-,
    colors from the --mono-* tokens the surface sets. */
 
-/* The Foundry header leaves dark ink on its search and menu buttons and a light
-   panel under the folded links' light text. Both need the dark surface's colors
-   here until the family package sets them. */
-.fc-home .mono-header .mono-menu-button,
-.fc-home .mono-header .mono-header-actions > button {
-  color: #f2eee6;
-}
-@media (max-width: 960px) {
-  .fc-home .mono-header .mono-menu {
-    background: #171a20;
-  }
-  .fc-home .mono-header .mono-menu nav a,
-  .fc-home .mono-header .mono-menu .mono-family {
-    border-bottom-color: rgba(255, 255, 255, 0.11);
-  }
-}
 /* Long choices wrap inside their control instead of widening a phone screen. */
 .fc-home .mono-seg {
   flex-wrap: wrap;

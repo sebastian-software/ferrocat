@@ -36,7 +36,7 @@ export type FileLinesProps = {
   /** Start after the PO header entry; the line numbers stay those of the file. */
   skipHeader?: boolean;
   /** The other version of the file. Lines it does not contain are marked as changed. */
-  comparedWith?: string;
+  comparedWith?: string | undefined;
 };
 
 export function FileLines({

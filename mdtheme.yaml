@@ -4,5 +4,5 @@ themes:
     ref: ebc83455a1be4c231dd4c503e23ddbb19cba74bc
     path: markdown
   - git: https://github.com/sebastian-software/ferramenta.git
-    ref: fda269ea0d1c904b9a7c1914774b4a411ff2d5a3
+    ref: ddf9da4e56e718fcb0f444c401c884c2b6c1d56d
     path: packages/family/markdown/ferrocat
